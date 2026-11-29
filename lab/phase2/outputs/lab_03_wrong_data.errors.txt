@@ -1,0 +1,136 @@
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:14: ERROR:  23505: duplicate key value violates unique constraint "role_pkey"
+DETAIL:  Key (role_id)=(1) already exists.
+SCHEMA NAME:  lab
+TABLE NAME:  role
+CONSTRAINT NAME:  role_pkey
+LOCATION:  _bt_check_unique, nbtinsert.c:673
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:14: STATEMENT:  INSERT INTO role (role_id, role_name) VALUES (1, 'Second admin');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:17: ERROR:  23505: duplicate key value violates unique constraint "item_catalog_no_key"
+DETAIL:  Key (catalog_no)=(TAQ-001) already exists.
+SCHEMA NAME:  lab
+TABLE NAME:  item
+CONSTRAINT NAME:  item_catalog_no_key
+LOCATION:  _bt_check_unique, nbtinsert.c:673
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:17: STATEMENT:  INSERT INTO item (catalog_no, name, item_type, category_id, unit, storage_temp_c)
+VALUES ('TAQ-001', 'Copy of Taq', 'REAGENT', 1, 'mL', -20);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:19: ERROR:  23505: duplicate key value violates unique constraint "app_user_username_key"
+DETAIL:  Key (username)=(admin) already exists.
+SCHEMA NAME:  lab
+TABLE NAME:  app_user
+CONSTRAINT NAME:  app_user_username_key
+LOCATION:  _bt_check_unique, nbtinsert.c:673
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:19: STATEMENT:  INSERT INTO app_user (username, password_hash, full_name, role_id) VALUES ('admin', 'x', 'Another admin', 1);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:21: ERROR:  23505: duplicate key value violates unique constraint "uq_lot"
+DETAIL:  Key (item_id, lot_no)=(1, T-A1) already exists.
+SCHEMA NAME:  lab
+TABLE NAME:  lot
+CONSTRAINT NAME:  uq_lot
+LOCATION:  _bt_check_unique, nbtinsert.c:673
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:21: STATEMENT:  INSERT INTO lot (item_id, lot_no, expiry_date, initial_qty) VALUES (1, 'T-A1', current_date + 100, 5);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:24: ERROR:  428C9: cannot insert a non-DEFAULT value into column "item_id"
+DETAIL:  Column "item_id" is an identity column defined as GENERATED ALWAYS.
+HINT:  Use OVERRIDING SYSTEM VALUE to override.
+LOCATION:  rewriteTargetListIU, rewriteHandler.c:941
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:24: STATEMENT:  INSERT INTO item (item_id, catalog_no, name, item_type, category_id, unit, storage_temp_c)
+VALUES (1, 'NEW-01', 'Hand-made id', 'REAGENT', 1, 'mL', 4);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:31: ERROR:  23502: null value in column "name" of relation "item" violates not-null constraint
+DETAIL:  Failing row contains (22, NONAME-1, null, null, REAGENT, 1, mL, 0.00, null, 4, null, null, null, t).
+SCHEMA NAME:  lab
+TABLE NAME:  item
+COLUMN NAME:  name
+LOCATION:  ExecConstraints, execMain.c:2028
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:31: STATEMENT:  INSERT INTO item (catalog_no, name, item_type, category_id, unit, storage_temp_c)
+VALUES ('NONAME-1', NULL, 'REAGENT', 1, 'mL', 4);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:33: ERROR:  23502: null value in column "expiry_date" of relation "lot" violates not-null constraint
+DETAIL:  Failing row contains (15, 1, null, NO-EXP, 2026-11-29, null, 5.00).
+SCHEMA NAME:  lab
+TABLE NAME:  lot
+COLUMN NAME:  expiry_date
+LOCATION:  ExecConstraints, execMain.c:2028
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:33: STATEMENT:  INSERT INTO lot (item_id, lot_no, initial_qty) VALUES (1, 'NO-EXP', 5);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:35: ERROR:  23502: null value in column "role_id" of relation "app_user" violates not-null constraint
+DETAIL:  Failing row contains (8, norole, x, No role, null, null, t, null, 0, 2026-11-29 21:15:31.985626+03).
+SCHEMA NAME:  lab
+TABLE NAME:  app_user
+COLUMN NAME:  role_id
+LOCATION:  ExecConstraints, execMain.c:2028
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:35: STATEMENT:  INSERT INTO app_user (username, password_hash, full_name) VALUES ('norole', 'x', 'No role');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:42: ERROR:  23503: insert or update on table "item" violates foreign key constraint "item_category_id_fkey"
+DETAIL:  Key (category_id)=(99) is not present in table "category".
+SCHEMA NAME:  lab
+TABLE NAME:  item
+CONSTRAINT NAME:  item_category_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2610
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:42: STATEMENT:  INSERT INTO item (catalog_no, name, item_type, category_id, unit, storage_temp_c)
+VALUES ('X-FK', 'Bad category', 'REAGENT', 99, 'mL', 4);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:44: ERROR:  23503: update or delete on table "item" violates foreign key constraint "item_supplier_item_id_fkey" on table "item_supplier"
+DETAIL:  Key (item_id)=(1) is still referenced from table "item_supplier".
+SCHEMA NAME:  lab
+TABLE NAME:  item_supplier
+CONSTRAINT NAME:  item_supplier_item_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2624
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:44: STATEMENT:  DELETE FROM item WHERE item_id = 1;
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:50: ERROR:  23514: new row for relation "item" violates check constraint "item_item_type_check"
+DETAIL:  Failing row contains (24, X-TYPE, null, Toy, TOY, 1, pcs, 0.00, null, null, null, null, null, t).
+SCHEMA NAME:  lab
+TABLE NAME:  item
+CONSTRAINT NAME:  item_item_type_check
+LOCATION:  ExecConstraints, execMain.c:2079
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:50: STATEMENT:  INSERT INTO item (catalog_no, name, item_type, category_id, unit) VALUES ('X-TYPE', 'Toy', 'TOY', 1, 'pcs');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:52: ERROR:  23514: new row for relation "item" violates check constraint "ck_reagent_temp"
+DETAIL:  Failing row contains (25, X-TEMP, null, Reagent no temp, REAGENT, 1, mL, 0.00, null, null, null, null, null, t).
+SCHEMA NAME:  lab
+TABLE NAME:  item
+CONSTRAINT NAME:  ck_reagent_temp
+LOCATION:  ExecConstraints, execMain.c:2079
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:52: STATEMENT:  INSERT INTO item (catalog_no, name, item_type, category_id, unit) VALUES ('X-TEMP', 'Reagent no temp', 'REAGENT', 1, 'mL');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:54: ERROR:  23514: new row for relation "stock" violates check constraint "stock_quantity_check"
+DETAIL:  Failing row contains (1, 2, -1.00).
+SCHEMA NAME:  lab
+TABLE NAME:  stock
+CONSTRAINT NAME:  stock_quantity_check
+LOCATION:  ExecConstraints, execMain.c:2079
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:54: STATEMENT:  UPDATE stock SET quantity = -1 WHERE lot_id = 1;
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:57: ERROR:  23514: new row for relation "lot" violates check constraint "ck_lot_dates"
+DETAIL:  Failing row contains (16, 1, null, BAD-DATE, 2026-11-29, 2026-11-28, 5.00).
+SCHEMA NAME:  lab
+TABLE NAME:  lot
+CONSTRAINT NAME:  ck_lot_dates
+LOCATION:  ExecConstraints, execMain.c:2079
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:57: STATEMENT:  INSERT INTO lot (item_id, lot_no, received_date, expiry_date, initial_qty)
+VALUES (1, 'BAD-DATE', current_date, current_date - 1, 5);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:59: ERROR:  23514: new row for relation "purchase_order" violates check constraint "ck_po_approver"
+DETAIL:  Failing row contains (5, 1, 2, 2, DRAFT, 2026-11-29, null).
+SCHEMA NAME:  lab
+TABLE NAME:  purchase_order
+CONSTRAINT NAME:  ck_po_approver
+LOCATION:  ExecConstraints, execMain.c:2079
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:59: STATEMENT:  INSERT INTO purchase_order (supplier_id, created_by, approved_by) VALUES (1, 2, 2);
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:65: ERROR:  P0001: Insufficient unexpired stock: short by 980.00
+CONTEXT:  PL/pgSQL function sp_issue_stock(integer,numeric,integer,text) line 16 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3911
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:65: STATEMENT:  CALL sp_issue_stock(1, 1000, 3, 'lab-test');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:67: ERROR:  22023: Quantity must be positive with at most two decimal places
+CONTEXT:  PL/pgSQL function fn_validate_qty(numeric) line 3 at RAISE
+SQL statement "SELECT fn_validate_qty(p_qty)"
+PL/pgSQL function sp_issue_stock(integer,numeric,integer,text) line 4 at PERFORM
+LOCATION:  exec_stmt_raise, pl_exec.c:3911
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:67: STATEMENT:  CALL sp_issue_stock(1, 1.234, 3, 'lab-test');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:69: ERROR:  22023: Quantity must be positive with at most two decimal places
+CONTEXT:  PL/pgSQL function fn_validate_qty(numeric) line 3 at RAISE
+SQL statement "SELECT fn_validate_qty(p_qty)"
+PL/pgSQL function sp_issue_stock(integer,numeric,integer,text) line 4 at PERFORM
+LOCATION:  exec_stmt_raise, pl_exec.c:3911
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:69: STATEMENT:  CALL sp_issue_stock(1, -5, 3, 'lab-test');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:71: ERROR:  P0001: Insufficient unexpired stock: short by 1
+CONTEXT:  PL/pgSQL function sp_issue_stock(integer,numeric,integer,text) line 16 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3911
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:71: STATEMENT:  CALL sp_issue_stock(6, 1, 3, 'lab-test');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:73: ERROR:  22023: Disposal reason is required
+CONTEXT:  PL/pgSQL function sp_dispose_stock(integer,integer,numeric,integer,text) line 5 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3911
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:73: STATEMENT:  CALL sp_dispose_stock(1, 2, 1, 3, '');
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:75: ERROR:  22023: Receipt requires a nonempty lot number and future expiry date
+CONTEXT:  PL/pgSQL function sp_receive_stock(integer,character varying,integer,date,numeric,integer,integer) line 6 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3911
+psql:F:/Projeler/Database Management/lab_phase2/lab_03_wrong_data.sql:75: STATEMENT:  CALL sp_receive_stock(1, 'OLD-LOT', 1, current_date - 1, 10, 2, 3);

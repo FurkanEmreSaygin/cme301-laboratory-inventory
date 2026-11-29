@@ -23,6 +23,18 @@ Database Management Systems dersinin laboratuvar envanter projesi. PostgreSQL ü
 | `docs/ROADMAP.md` | Tamamlanan işler ve sonraki adımlar |
 | `docs/LOCAL_DATABASE.md` | Yerel sunucu, bağlantı bilgileri ve DBeaver açıklaması |
 | `.env.example` | Parola içermeyen bağlantı şablonu |
+| `lab/phase2/` | Faz II lab rehberi: rapor sorguları, sınırlı yetkili rol (`lab_intern`), 21 hatalı veri testi ve beklenen çıktılar |
+| `gui/` | Reagentry web arayüzü: Node/Express API (`gui/server`), React önyüzü (`gui/web`), arayüz tanımı ve Figma ekranları |
+
+## Web arayüzü (gui/)
+
+Arayüz bütün veriyi `cme301_lab` veritabanından okur. API her istekte `lab.fn_actor` ile kullanıcıyı doğrular ve `SET LOCAL ROLE` ile o kullanıcının veritabanı rolüne geçer; yetkileri `04_roles.sql` belirler. Stok yalnızca prosedürlerle değişir.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File gui\start.ps1
+```
+
+Betik ilk çalıştırmada paketleri kurar, önyüzü derler, postgres parolasını sorar (kaydetmez) ve http://localhost:3001 adresinde açar. Örnek kullanıcılara üretilen deneme parolaları `gui/server/demo_credentials.local.txt` dosyasına yazılır; bu dosya Git'e eklenmez.
 
 ## Kurulum
 

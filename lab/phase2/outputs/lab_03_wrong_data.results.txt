@@ -1,0 +1,10 @@
+ lot_id | location_id | stock_qty | ledger_qty | difference 
+--------+-------------+-----------+------------+------------
+(0 rows)
+
+ lot_no | quantity 
+--------+----------
+ T-A1   |     5.00
+ T-A2   |    15.00
+(2 rows)
+

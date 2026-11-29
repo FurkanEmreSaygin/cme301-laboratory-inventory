@@ -1,0 +1,118 @@
+      role      |       table_name       |             rights             
+----------------+------------------------+--------------------------------
+ lab_admin      | alert                  | SELECT, UPDATE
+ lab_admin      | app_user               | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | audit_log              | SELECT
+ lab_admin      | category               | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | equipment              | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | item                   | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | item_supplier          | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | location               | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | lot                    | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | maintenance            | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | po_line                | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | purchase_order         | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | role                   | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | stock                  | SELECT
+ lab_admin      | stock_transaction      | SELECT
+ lab_admin      | supplier               | DELETE, INSERT, SELECT, UPDATE
+ lab_admin      | v_expired_lots         | SELECT
+ lab_admin      | v_expiring_lots        | SELECT
+ lab_admin      | v_low_stock            | SELECT
+ lab_admin      | v_stock_by_location    | SELECT
+ lab_admin      | v_stock_reconciliation | SELECT
+ lab_manager    | alert                  | SELECT
+ lab_manager    | audit_log              | SELECT
+ lab_manager    | category               | INSERT, SELECT, UPDATE
+ lab_manager    | equipment              | INSERT, SELECT, UPDATE
+ lab_manager    | item                   | INSERT, SELECT, UPDATE
+ lab_manager    | item_supplier          | DELETE, INSERT, SELECT, UPDATE
+ lab_manager    | location               | INSERT, SELECT, UPDATE
+ lab_manager    | lot                    | SELECT
+ lab_manager    | maintenance            | INSERT, SELECT, UPDATE
+ lab_manager    | po_line                | INSERT, SELECT, UPDATE
+ lab_manager    | purchase_order         | INSERT, SELECT
+ lab_manager    | role                   | SELECT
+ lab_manager    | stock                  | SELECT
+ lab_manager    | stock_transaction      | SELECT
+ lab_manager    | supplier               | INSERT, SELECT, UPDATE
+ lab_manager    | v_expired_lots         | SELECT
+ lab_manager    | v_expiring_lots        | SELECT
+ lab_manager    | v_low_stock            | SELECT
+ lab_manager    | v_stock_by_location    | SELECT
+ lab_manager    | v_stock_reconciliation | SELECT
+ lab_technician | alert                  | SELECT
+ lab_technician | category               | SELECT
+ lab_technician | equipment              | SELECT
+ lab_technician | item                   | SELECT
+ lab_technician | location               | SELECT
+ lab_technician | lot                    | SELECT
+ lab_technician | maintenance            | INSERT, SELECT
+ lab_technician | po_line                | SELECT
+ lab_technician | purchase_order         | SELECT
+ lab_technician | stock                  | SELECT
+ lab_technician | stock_transaction      | SELECT
+ lab_technician | supplier               | SELECT
+ lab_technician | v_expired_lots         | SELECT
+ lab_technician | v_expiring_lots        | SELECT
+ lab_technician | v_low_stock            | SELECT
+ lab_technician | v_stock_by_location    | SELECT
+ lab_viewer     | alert                  | SELECT
+ lab_viewer     | category               | SELECT
+ lab_viewer     | equipment              | SELECT
+ lab_viewer     | item                   | SELECT
+ lab_viewer     | location               | SELECT
+ lab_viewer     | lot                    | SELECT
+ lab_viewer     | maintenance            | SELECT
+ lab_viewer     | v_expired_lots         | SELECT
+ lab_viewer     | v_expiring_lots        | SELECT
+ lab_viewer     | v_low_stock            | SELECT
+ lab_viewer     | v_stock_by_location    | SELECT
+(68 rows)
+
+  grantee   |     table_name      | privilege_type 
+------------+---------------------+----------------
+ lab_intern | v_stock_by_location | SELECT
+ lab_intern | v_expiring_lots     | SELECT
+(2 rows)
+
+ current_user 
+--------------
+ lab_intern
+(1 row)
+
+ catalog_no |             item_name              | lot_no | expiry_date |    location    | quantity | unit 
+------------+------------------------------------+--------+-------------+----------------+----------+------
+ TAQ-001    | Taq DNA Polymerase                 | T-A1   | 2026-12-01  | Freezer -20 #1 |     5.00 | mL
+ TAQ-001    | Taq DNA Polymerase                 | T-A2   | 2027-03-21  | Freezer -20 #1 |    15.00 | mL
+ DNTP-010   | dNTP Mix                           | D-1    | 2027-06-09  | Freezer -20 #1 |     1.50 | mL
+ BUF-PCR    | 10x PCR Buffer                     | B-1    | 2026-12-11  | Freezer -20 #1 |     8.00 | mL
+ ANT-007    | Primary antibody anti-X            | AB-1   | 2027-09-17  | Freezer -80 #1 |     3.00 | vial
+ TIP-200    | Pipette tips 200 uL (box of 96)    | TP-1   | 2027-12-26  | Cabinet C1     |    40.00 | box
+ TUBE-15    | Microcentrifuge tubes 1.5 mL (bag) | TU-1   | 2026-11-16  | Cabinet C1     |    30.00 | bag
+ ETOH-96    | Ethanol 96%                        | E-1    | 2027-01-20  | Cabinet C1     |    12.00 | L
+ NAOH-1M    | Sodium hydroxide 1 M               | N-1    | 2027-02-19  | Cabinet C1     |     5.00 | L
+(9 rows)
+
+ current_user 
+--------------
+ postgres
+(1 row)
+
+ txn_type | quantity |       reason       
+----------+----------+--------------------
+ ISSUE    |     2.00 | tech-via-procedure
+(1 row)
+
+ catalog_no |                name                | on_hand | min_stock 
+------------+------------------------------------+---------+-----------
+ DNTP-010   | dNTP Mix                           |    1.50 |      2.00
+ TUBE-15    | Microcentrifuge tubes 1.5 mL (bag) |       0 |     10.00
+ KIT-RNA    | RNA extraction kit                 |       0 |      1.00
+(3 rows)
+
+ lab_intern_left 
+-----------------
+               0
+(1 row)
+

@@ -1,0 +1,105 @@
+ tables 
+--------
+     16
+(1 row)
+
+         views          
+------------------------
+ v_expired_lots
+ v_expiring_lots
+ v_low_stock
+ v_stock_by_location
+ v_stock_reconciliation
+(5 rows)
+
+    rolname     
+----------------
+ lab_admin
+ lab_intern
+ lab_manager
+ lab_technician
+ lab_viewer
+(5 rows)
+
+    t     | count 
+----------+-------
+ item     |     9
+ lot      |     9
+ stock    |     9
+ location |     6
+ app_user |     4
+(5 rows)
+
+ lot_no | expiry_date | days_left 
+--------+-------------+-----------
+ T-A1   | 2026-12-01  |         2
+ B-1    | 2026-12-11  |        12
+(2 rows)
+
+ catalog_no | lot_no |    location    | quantity 
+------------+--------+----------------+----------
+ ANT-007    | AB-1   | Freezer -80 #1 |     3.00
+ BUF-PCR    | B-1    | Freezer -20 #1 |     8.00
+ DNTP-010   | D-1    | Freezer -20 #1 |     1.50
+ ETOH-96    | E-1    | Cabinet C1     |    12.00
+ NAOH-1M    | N-1    | Cabinet C1     |     5.00
+ TAQ-001    | T-A1   | Freezer -20 #1 |     5.00
+ TAQ-001    | T-A2   | Freezer -20 #1 |    15.00
+ TIP-200    | TP-1   | Cabinet C1     |    40.00
+ TUBE-15    | TU-1   | Cabinet C1     |    30.00
+(9 rows)
+
+ catalog_no | on_hand | min_stock 
+------------+---------+-----------
+ DNTP-010   |    1.50 |      2.00
+ KIT-RNA    |       0 |      1.00
+ TUBE-15    |       0 |     10.00
+(3 rows)
+
+ catalog_no 
+------------
+ BUF-PCR
+ DNTP-010
+ KIT-RNA
+ TAQ-001
+ TUBE-15
+(5 rows)
+
+      name       
+-----------------
+ Alpha Biotech
+ Beta Scientific
+(2 rows)
+
+    location    | location_type |     parent     
+----------------+---------------+----------------
+ Lab Room A     | ROOM          | 
+ Freezer -20 #1 | FREEZER       | Lab Room A
+ Freezer -80 #1 | FREEZER       | Lab Room A
+ Fridge +4 #1   | FRIDGE        | Lab Room A
+ Shelf 1        | SHELF         | Freezer -20 #1
+ Cabinet C1     | CABINET       | Lab Room A
+(6 rows)
+
+ lot_id | location_id | stock_qty | ledger_qty | difference 
+--------+-------------+-----------+------------+------------
+(0 rows)
+
+ lot_no | expiry_date | before_qty 
+--------+-------------+------------
+ T-A1   | 2026-12-01  |       5.00
+ T-A2   | 2027-03-21  |      15.00
+(2 rows)
+
+ lot_no | expiry_date | after_qty 
+--------+-------------+-----------
+ T-A1   | 2026-12-01  |      0.00
+ T-A2   | 2027-03-21  |     12.00
+(2 rows)
+
+ txn_type | lot_id | quantity 
+----------+--------+----------
+ ISSUE    |      1 |     5.00
+ ISSUE    |      2 |     3.00
+(2 rows)
+

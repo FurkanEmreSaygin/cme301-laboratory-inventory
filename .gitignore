@@ -17,3 +17,8 @@ output/*.zip
 Thumbs.db
 .vscode/
 .idea/
+
+# GUI: installed packages, build output and generated local test sign-ins
+node_modules/
+gui/web/dist/
+*.local.txt
