@@ -21,6 +21,8 @@
  lab_admin      | v_low_stock            | SELECT
  lab_admin      | v_stock_by_location    | SELECT
  lab_admin      | v_stock_reconciliation | SELECT
+ lab_intern     | v_expiring_lots        | SELECT
+ lab_intern     | v_stock_by_location    | SELECT
  lab_manager    | alert                  | SELECT
  lab_manager    | audit_log              | SELECT
  lab_manager    | category               | INSERT, SELECT, UPDATE
@@ -68,7 +70,7 @@
  lab_viewer     | v_expiring_lots        | SELECT
  lab_viewer     | v_low_stock            | SELECT
  lab_viewer     | v_stock_by_location    | SELECT
-(68 rows)
+(70 rows)
 
   grantee   |     table_name      | privilege_type 
 ------------+---------------------+----------------

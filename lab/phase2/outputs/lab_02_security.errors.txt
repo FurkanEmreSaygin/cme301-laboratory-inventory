@@ -3,19 +3,19 @@ LOCATION:  aclcheck_error, aclchk.c:2845
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:49: STATEMENT:  SELECT * FROM supplier;
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:52: ERROR:  42501: permission denied for table category
 LOCATION:  aclcheck_error, aclchk.c:2845
-psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:52: STATEMENT:  INSERT INTO category (name) VALUES ('Intern test');
+psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:52: STATEMENT:  INSERT INTO category (name) SELECT 'Intern test' WHERE false;
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:55: ERROR:  42501: permission denied for table stock
 LOCATION:  aclcheck_error, aclchk.c:2845
-psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:55: STATEMENT:  UPDATE stock SET quantity = 999 WHERE lot_id = 1;
+psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:55: STATEMENT:  UPDATE stock SET quantity = 999 WHERE lot_id = -1;
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:58: ERROR:  42501: permission denied for table stock_transaction
 LOCATION:  aclcheck_error, aclchk.c:2845
-psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:58: STATEMENT:  DELETE FROM stock_transaction;
+psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:58: STATEMENT:  DELETE FROM stock_transaction WHERE txn_id = -1;
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:61: ERROR:  42501: permission denied for procedure sp_issue_stock
 LOCATION:  aclcheck_error, aclchk.c:2845
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:61: STATEMENT:  CALL sp_issue_stock(1, 1, 3, 'intern');
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:71: ERROR:  42501: permission denied for table stock
 LOCATION:  aclcheck_error, aclchk.c:2845
-psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:71: STATEMENT:  UPDATE stock SET quantity = 0 WHERE lot_id = 1;
+psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:71: STATEMENT:  UPDATE stock SET quantity = 0 WHERE lot_id = -1;
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:72: ERROR:  42501: permission denied for table audit_log
 LOCATION:  aclcheck_error, aclchk.c:2845
 psql:F:/Projeler/Database Management/lab_phase2/lab_02_security.sql:72: STATEMENT:  SELECT * FROM audit_log;

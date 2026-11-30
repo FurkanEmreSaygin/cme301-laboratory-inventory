@@ -49,13 +49,13 @@ SELECT * FROM v_stock_by_location;
 SELECT * FROM supplier;                                   -- ERROR: permission denied for table supplier (42501)
 
 -- REFUSED 2: add data
-INSERT INTO category (name) VALUES ('Intern test');       -- ERROR: permission denied for table category
+INSERT INTO category (name) SELECT 'Intern test' WHERE false;       -- ERROR: permission denied for table category
 
 -- REFUSED 3: change stock directly
-UPDATE stock SET quantity = 999 WHERE lot_id = 1;          -- ERROR: permission denied for table stock
+UPDATE stock SET quantity = 999 WHERE lot_id = -1;          -- ERROR: permission denied for table stock
 
 -- REFUSED 4: delete history
-DELETE FROM stock_transaction;                            -- ERROR: permission denied for table stock_transaction
+DELETE FROM stock_transaction WHERE txn_id = -1;                          -- ERROR: permission denied for table stock_transaction
 
 -- REFUSED 5: run a stock procedure
 CALL sp_issue_stock(1, 1, 3, 'intern');                   -- ERROR: permission denied for procedure sp_issue_stock
@@ -68,7 +68,7 @@ SELECT current_user;
 --      but MAY change it through the procedure (controlled path).
 -- ---------------------------------------------------------------------
 SET ROLE lab_technician;
-UPDATE stock SET quantity = 0 WHERE lot_id = 1;           -- ERROR: permission denied for table stock
+UPDATE stock SET quantity = 0 WHERE lot_id = -1;         -- ERROR: permission denied for table stock
 SELECT * FROM audit_log;                                  -- ERROR: permission denied for table audit_log
 RESET ROLE;
 

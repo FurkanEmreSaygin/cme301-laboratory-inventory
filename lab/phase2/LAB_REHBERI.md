@@ -20,9 +20,21 @@ Bütün kodlar 29 Kasım akşamı `cme301_lab` veritabanında çalıştırılıp
 - [ ] Faz I raporu (PDF) yanında.
 - [ ] DBeaver'da otomatik commit açık (araç çubuğunda "Auto" yazar). Bizim testlerin hepsi reddedileceği için veri değişmez.
 
-**DBeaver'da iki kısayol:**
-- `Ctrl+Enter`: imlecin olduğu **tek** komutu çalıştırır. Hata testlerinde bunu kullan; her hata ayrı görünsün, ekran görüntüsü alınsın.
-- `Alt+X`: seçili bloğu ya da bütün dosyayı **script** olarak çalıştırır. `BEGIN … ROLLBACK` bloklarında bunu kullan.
+**Lab bilgisayarında hızlı kurulum:** `kur_database.bat` dosyasına çift tıkla. Dosya şunları yapar:
+- psql'i bulur;
+- sunucu, port, kullanıcı ve şifreyi sorar (Enter'a basarsan `localhost`, `5432`, `postgres`);
+- `cme301_lab` veritabanı yoksa oluşturur;
+- `lab` şeması zaten varsa silmeden önce E/H diye onay ister;
+- kurulumu yapar ve 70 testi çalıştırır.
+
+Bunun çalışması için `.bat` dosyası ya bu klasörde (`output/CME301-PostgreSQL` ile aynı repo içinde) ya GitHub reposunda (`lab/phase2/`) ya da `00_install_all.sql` ile aynı klasörde olmalı.
+
+**DBeaver'da üç kural:**
+1. **Üst çubukta şema `lab@cme301_lab` olsun** (`public@cme301_lab` değil). Kutuya tıklayıp `lab`'ı seç. Böylece tablo adlarının altındaki sarı uyarılar kaybolur ve sorgular doğru şemada çalışır.
+2. `Ctrl+Enter`: imlecin olduğu **tek** komutu çalıştırır. İmleç komutun **yazısının üstünde** olsun, boş satırda ya da `--` yorumunda değil. Yoksa DBeaver yalnızca yorumu çalıştırır ve sonuç "Updated Rows 0" görünür. Hata testlerinde bunu kullan; her hata ayrı görünsün, ekran görüntüsü alınsın.
+3. `Alt+X`: seçili bloğu ya da bütün dosyayı **script** olarak çalıştırır. Yalnızca `BEGIN … ROLLBACK` bloklarında kullan. **Bölüm 2'yi (güvenlik) `Alt+X` ile toplu çalıştırma.** Satırları tek tek çalıştır ve `SELECT current_user;` sonucunun `lab_intern` olduğunu gör.
+
+`CALL sp_issue_stock(...)` satırındaki sarı üçgen DBeaver'ın editör uyarısıdır; prosedürü tanımadığı için çıkar. Prosedür veritabanında yine çalışır.
 
 > **Tarih notu:** Örnek verideki tarihler kurulum gününe göre hesaplanıyor. Bizim veritabanında T-A1 lotunun son kullanma tarihi **1 Aralık 2026**. Yarın (30 Kasım) FEFO sonucu yine **5 + 3** çıkar. 1 Aralıktan sonra T-A1'in süresi dolacağı için sonuç değişir. Lab başka bir laptopta yapılacaksa ve şema orada yeniden kurulursa tarihler yeniden hesaplanır, sorun olmaz.
 
@@ -236,13 +248,13 @@ SELECT * FROM v_stock_by_location;                        -- 9 satır
 SELECT * FROM supplier;
 
 -- RED 2: veri eklemek
-INSERT INTO category (name) VALUES ('Intern test');
+INSERT INTO category (name) SELECT 'Intern test' WHERE false;
 
 -- RED 3: stoğu doğrudan değiştirmek
-UPDATE stock SET quantity = 999 WHERE lot_id = 1;
+UPDATE stock SET quantity = 999 WHERE lot_id = -1;
 
 -- RED 4: geçmişi silmek
-DELETE FROM stock_transaction;
+DELETE FROM stock_transaction WHERE txn_id = -1;
 
 -- RED 5: stok prosedürünü çalıştırmak
 CALL sp_issue_stock(1, 1, 3, 'intern');
@@ -265,7 +277,7 @@ Beklenen hatalar (hepsi SQLSTATE **42501**):
 
 ```sql
 SET ROLE lab_technician;
-UPDATE stock SET quantity = 0 WHERE lot_id = 1;           -- RED: permission denied for table stock
+UPDATE stock SET quantity = 0 WHERE lot_id = -1;         -- RED: permission denied for table stock
 SELECT * FROM audit_log;                                  -- RED: permission denied for table audit_log
 RESET ROLE;
 ```
@@ -464,13 +476,31 @@ Dosya adlarını şöyle verirsek rapora eklerken kolaylık olur:
 | 12–32 | T01–T21 (her biri ayrı) | `T01_duplicate_pk.png` … `T21_old_receipt.png` |
 | 33 | Mutabakat 0 satır (hiçbir şey değişmedi) | `33_reconciliation.png` |
 
+### Yedek görüntüler (`screenshots/` klasörü)
+
+`screenshots/` klasöründe her testin yedek görüntüsü var; toplam 43 PNG, 30 Kasım 2026 10:04'te alındı:
+- kurulum kontrolü ve RA sorguları (`01`–`09`);
+- güvenlik testleri (`10`–`20`);
+- 21 hatalı veri testi (`T01`–`T21`);
+- hiçbir şeyin değişmediğinin kontrolü (`42`) ve 70 testin sonucu (`43`).
+
+Bunlar DBeaver ekranı **değil**. `take_screenshots.ps1` her testi `cme301_lab` üzerinde gerçekten psql ile çalıştırdı. Betik psql'in çıktısını (komut, sonuç, hata, SQLSTATE) olduğu gibi terminal görünümünde PNG'ye çizdi. Her görüntünün üst satırında "psql capture" ve çalıştığı saat yazıyor. Labda DBeaver'dan görüntü alınamazsa ya da biri eksik kalırsa bunlar kullanılabilir.
+
+Yeniden almak için (postgres şifresini bir kez sorar):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File lab_phase2\take_screenshots.ps1
+```
+
 ---
 
 ## Sorun çıkarsa
 
 | Belirti | Çözüm |
 |---|---|
-| `relation "item" does not exist` | `SET search_path = lab, pg_catalog;` satırını tekrar çalıştır |
+| `relation "item" does not exist` ya da tablo adlarının altında sarı üçgen | Üst çubukta şemayı `lab@cme301_lab` yap ya da `SET search_path = lab, pg_catalog;` satırını önce çalıştır |
+| Statistics'te "Query: -- …" ve "Updated Rows 0" | İmleç yorumdaydı; imleci komutun yazısına koyup `Ctrl+Enter` |
+| "Execute dangerous queries … without a WHERE clause" penceresi | **Cancel**. Önce `SELECT current_user;` çalıştır; `lab_intern` değilse rolü oluştur ya da `SET ROLE` adımını tekrarla. (Yeni sürümdeki RED komutlarında `WHERE` var; bu pencere çıkmamalı.) |
 | `role "lab_intern" already exists` | 2.2'deki `DO $$ … $$` bloğunu çalıştır, sonra tekrar `CREATE ROLE` |
 | SET ROLE sonrası her şey reddediliyor | `RESET ROLE;` ile postgres'e dön |
 | `current transaction is aborted` | Bir BEGIN bloğu içinde hata oldu: `ROLLBACK;` çalıştır |
@@ -479,4 +509,7 @@ Dosya adlarını şöyle verirsek rapora eklerken kolaylık olur:
 
 ---
 
-Kontrol için çalıştırılan betik: `run_lab_check.ps1`. Bu betik üç dosyayı psql ile çalıştırıp sonuçları `outputs/` klasörüne yazar. Labda gerekmez.
+Bu klasördeki yardımcı dosyalar (labda gerekmez):
+- `run_lab_check.ps1`: üç SQL dosyasını psql ile çalıştırıp sonuçları `outputs/` klasörüne yazar.
+- `take_screenshots.ps1`: yedek görüntüleri `screenshots/` klasörüne alır.
+- `test_kur_database.ps1`: `kur_database.bat` dosyasını geçici bir veritabanında dener, sonra o veritabanını siler. 30 Kasım'da denendi: 16 tablo, 5 view, 4 rol, 70/70 test.
