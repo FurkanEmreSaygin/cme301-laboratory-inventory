@@ -207,7 +207,41 @@ app.get(
           c,
           "SELECT count(*)::int AS n FROM stock_transaction WHERE txn_time >= current_date",
         );
-        return { alerts, expiring, low, expired, recent, today: today ? today[0].n : null };
+        // Chart data. Counts, not quantities: units differ (mL, kit, box) and cannot be added up.
+        const movementsByDay = await tryRows(
+          c,
+          `SELECT to_char(d, 'YYYY-MM-DD') AS day, t.txn_type, count(t.txn_id)::int AS n
+             FROM generate_series(current_date - 29, current_date, interval '1 day') d
+             LEFT JOIN stock_transaction t ON t.txn_time >= d AND t.txn_time < d + interval '1 day'
+            GROUP BY d, t.txn_type ORDER BY d`,
+        );
+        const expiryBuckets = (
+          await c.query(
+            `SELECT CASE WHEN expiry_date < current_date THEN 'expired'
+                         WHEN expiry_date <= current_date + 30 THEN 'd30'
+                         WHEN expiry_date <= current_date + 90 THEN 'd90'
+                         WHEN expiry_date <= current_date + 365 THEN 'd365'
+                         ELSE 'later' END AS bucket, count(*)::int AS n
+               FROM v_stock_by_location GROUP BY 1`,
+          )
+        ).rows;
+        const byCategory = (
+          await c.query(
+            `SELECT c.name, count(i.item_id) FILTER (WHERE i.is_active)::int AS items
+               FROM category c LEFT JOIN item i USING (category_id) GROUP BY c.name ORDER BY 2 DESC, 1`,
+          )
+        ).rows;
+        const byType = (
+          await c.query(
+            `SELECT t.item_type, count(i.item_id) FILTER (WHERE i.is_active)::int AS items
+               FROM (VALUES ('REAGENT'), ('CHEMICAL'), ('CONSUMABLE')) t(item_type)
+               LEFT JOIN item i USING (item_type) GROUP BY t.item_type`,
+          )
+        ).rows;
+        return {
+          alerts, expiring, low, expired, recent, today: today ? today[0].n : null,
+          charts: { movementsByDay, expiryBuckets, byCategory, byType },
+        };
       }),
     );
   }),

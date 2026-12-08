@@ -19,6 +19,7 @@ import {
   useApi,
   useApp,
 } from "../lib";
+import { CategoryChart, type ChartData, ExpiryChart, ItemTypeDonut, MovementsChart } from "./charts";
 
 // ------------------------------------------------------------------ shared data types
 export type ItemL = {
@@ -88,6 +89,7 @@ type Dash = {
   expired: number;
   recent: Movement[] | null;
   today: number | null;
+  charts: ChartData;
 };
 
 export function Dashboard() {
@@ -190,6 +192,17 @@ export function Dashboard() {
                 ))}
                 {!d.low.length && <Empty>{l(lang, "Every item is above its minimum.", "Tüm ürünler minimumun üzerinde.")}</Empty>}
               </section>
+            </div>
+            {/* Movements chart only for roles that may read stock_transaction (null for the Viewer). */}
+            {d.charts.movementsByDay && (
+              <div className="chart-row">
+                <MovementsChart rows={d.charts.movementsByDay} />
+              </div>
+            )}
+            <div className="chart-row three">
+              <ExpiryChart rows={d.charts.expiryBuckets} />
+              <CategoryChart rows={d.charts.byCategory} />
+              <ItemTypeDonut rows={d.charts.byType} />
             </div>
             {d.recent ? (
               <section className="recent">
