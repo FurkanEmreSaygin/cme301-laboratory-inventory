@@ -342,15 +342,15 @@ function NewItem({ close }: { close: () => void }) {
                   ? l(lang, "Built for chemicals", "Kimyasallar için")
                   : l(lang, "Built for consumables", "Sarf malzemeleri için")}
             </h3>
-            <p>{l(lang, "Only fields for the selected item type are shown (ISA subtypes in one table).", "Yalnızca seçili türün alanları gösterilir (ISA alt tipleri tek tabloda).")}</p>
+            <p>{l(lang, "Only fields for the selected item type are shown .", "Yalnızca seçili türün alanları gösterilir.")}</p>
             <hr />
-            <h4>{l(lang, "Database rules", "Veritabanı kuralları")}</h4>
+            <h4>{l(lang, "Rules", "Kurallar")}</h4>
             <p>
               {f.itemType === "REAGENT"
-                ? l(lang, "ck_reagent_temp: a reagent must have a storage temperature.", "ck_reagent_temp: reaktifin saklama sıcaklığı olmalı.")
+                ? l(lang, "A reagent must have a storage temperature.", "Reaktifin saklama sıcaklığı olmalı.")
                 : f.itemType === "CHEMICAL"
-                  ? l(lang, "ck_chemical_only: only chemicals may have a CAS number and hazard class.", "ck_chemical_only: CAS numarası ve tehlike sınıfı yalnızca kimyasallarda olur.")
-                  : l(lang, "ck_consumable_only: only consumables may have a pack size.", "ck_consumable_only: paket içeriği yalnızca sarflarda olur.")}
+                  ? l(lang, "Only chemicals may have a CAS number and hazard class.", "CAS numarası ve tehlike sınıfı yalnızca kimyasallarda olur.")
+                  : l(lang, "Only consumables may have a pack size.", "Paket içeriği yalnızca sarflarda olur.")}
             </p>
             <div className="notice warning">
               <strong>{l(lang, "Preserve traceability", "İzlenebilirliği koruyun")}</strong>
@@ -839,7 +839,7 @@ export function Locations() {
               {render(null, 0)}
             </section>
             <p className="read-only">
-              {l(lang, "The database rejects cycles in the hierarchy (tr_location_cycle) and duplicate names under one parent.", "Veritabanı hiyerarşide döngüyü (tr_location_cycle) ve aynı üst konum altında tekrarlanan adları reddeder.")}
+              {l(lang, "A location cannot be placed under its own sub-location, and names must be unique under one parent.", "Bir konum kendi alt konumunun altına taşınamaz; aynı üst konumda adlar benzersiz olmalı.")}
             </p>
           </>
         );

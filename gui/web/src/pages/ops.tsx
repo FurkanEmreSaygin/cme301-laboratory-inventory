@@ -412,7 +412,6 @@ export function Stock() {
               {!filtered.length && <Empty>{l(lang, "No stock matches the filters.", "Filtrelere uyan stok yok.")}</Empty>}
               <div className="table-footer">
                 {l(lang, `Showing ${filtered.length} of ${stock.length} rows`, `${stock.length} satırdan ${filtered.length} gösteriliyor`)}
-                <span>v_stock_by_location</span>
               </div>
             </div>
             <div className="group-by">
@@ -463,7 +462,8 @@ function LocationTree({ locations, value, onPick }: { locations: Loc[]; value: n
 function TempNotice({ item, location }: { item?: { storage_temp_c: number | null }; location?: Loc | { temp_celsius: number | null } }) {
   const { lang } = useApp();
   if (!item || !location || item.storage_temp_c === null || item.storage_temp_c === undefined) return null;
-  const ok = location.temp_celsius === item.storage_temp_c;
+  // Same rule as the database (fn_temp_ok): at most 5 degrees of difference.
+  const ok = location.temp_celsius !== null && Math.abs(location.temp_celsius - item.storage_temp_c) <= 5;
   return (
     <div className={`notice ${ok ? "success" : "warning"}`}>
       <strong>{ok ? l(lang, "Temperature match", "Sıcaklık uyumlu") : l(lang, "Temperature differs", "Sıcaklık farklı")}</strong>
@@ -476,8 +476,8 @@ function TempNotice({ item, location }: { item?: { storage_temp_c: number | null
         {!ok &&
           l(
             lang,
-            " This is a warning only: the database does not enforce temperature yet (Phase II).",
-            " Bu yalnızca bir uyarı: veritabanı sıcaklığı henüz denetlemiyor (Faz II).",
+            " Not allowed (maximum difference 5 °C).",
+            " Bu işlem yapılamaz (izin verilen fark 5 °C).",
           )}
       </span>
     </div>
@@ -612,8 +612,8 @@ export function Receive() {
                   <span>
                     {l(
                       lang,
-                      `Use expiry ${fmtDate(existing.expiry_date, lang)} and supplier ${existing.supplier ?? "none"}, otherwise sp_receive_stock rejects the receipt.`,
-                      `Son kullanma ${fmtDate(existing.expiry_date, lang)} ve tedarikçi ${existing.supplier ?? "yok"} olmalı; aksi halde sp_receive_stock kabulü reddeder.`,
+                      `Use expiry ${fmtDate(existing.expiry_date, lang)} and supplier ${existing.supplier ?? "none"}, otherwise the receipt is rejected.`,
+                      `Son kullanma ${fmtDate(existing.expiry_date, lang)} ve tedarikçi ${existing.supplier ?? "yok"} olmalı; aksi halde kabul reddedilir.`,
                     )}
                   </span>
                 </div>
@@ -661,7 +661,7 @@ function Steps({ step }: { step: 1 | 2 | 3 }) {
   const { lang } = useApp();
   return (
     <div className="steps">
-      {[l(lang, "1  Request", "1  Talep"), l(lang, "2  FEFO preview", "2  FEFO önizleme"), l(lang, "3  Complete", "3  Tamamlandı")].map((s, i) => (
+      {[l(lang, "1  Request", "1  Talep"), l(lang, "2  Lot allocation", "2  Lot dağılımı"), l(lang, "3  Complete", "3  Tamamlandı")].map((s, i) => (
         <div className={step === i + 1 ? `active ${step === 3 ? "complete" : ""}` : ""} key={s}>
           {s}
         </div>
@@ -766,7 +766,7 @@ export function Issue() {
                     {l(lang, "Cancel", "İptal")}
                   </Button>
                   <Button disabled={!preview || n <= 0 || Boolean(short)} onClick={() => setStep(2)}>
-                    {short ? l(lang, "Review unavailable", "Önizleme yapılamaz") : `${l(lang, "Preview FEFO", "FEFO önizleme")} →`}
+                    {short ? l(lang, "Review unavailable", "Önizleme yapılamaz") : `${l(lang, "Preview allocation", "Dağılımı önizle")} →`}
                   </Button>
                 </div>
               </section>
@@ -840,7 +840,7 @@ export function Issue() {
           </div>
           <section className="card allocation">
             <h3>{l(lang, "Lot allocation", "Lot dağılımı")}</h3>
-            <p>{l(lang, "Sorted by expiry date · Earliest first (same order as sp_issue_stock)", "Son kullanma tarihine göre · En yakın önce (sp_issue_stock ile aynı sıra)")}</p>
+            <p>{l(lang, "Sorted by expiry date · Earliest first", "Son kullanma tarihine göre · En yakın önce")}</p>
             <table>
               <thead>
                 <tr>
@@ -877,7 +877,7 @@ export function Issue() {
                 )}
               </strong>
               <span>
-                {l(lang, "Expired stock is excluded. The database checks the allocation again when you confirm.", "Süresi dolmuş stok hariçtir. Onayda veritabanı dağılımı yeniden kontrol eder.")}
+                {l(lang, "Expired stock is excluded. The allocation is checked again when you confirm.", "Süresi dolmuş stok hariçtir. Onay sırasında dağılım yeniden kontrol edilir.")}
               </span>
             </div>
             <div>

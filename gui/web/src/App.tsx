@@ -117,7 +117,7 @@ const descriptions: Record<Lang, Record<Page, [string, string]>> = {
     alerts: ["Alerts", "Review exceptions and keep your inventory on track."],
     orders: ["Purchase orders", "Plan, review and approve laboratory purchases."],
     equipment: ["Equipment & maintenance", "Laboratory equipment and its service records."],
-    reports: ["Reports", "Operational inventory reports straight from the database views."],
+    reports: ["Reports", "Operational inventory reports, always up to date."],
     users: ["Users & roles", "Manage access to your laboratory workspace."],
     audit: ["Audit log", "An immutable record of changes. Sensitive values are excluded."],
     profile: ["My profile", "Your account details and password."],
@@ -126,7 +126,7 @@ const descriptions: Record<Lang, Record<Page, [string, string]>> = {
     dashboard: ["Gösterge paneli", "Laboratuvar envanterinizin genel görünümü."],
     stock: ["Stok görünümü", "Tüm ürün, lot ve konumlar tek güvenilir görünümde."],
     receive: ["Mal kabul", "Yeni lot ekleyin veya mevcut stoğu artırın."],
-    issue: ["Stok çıkışı", "Kullanım talebi oluşturun; lotlar FEFO ile seçilsin."],
+    issue: ["Stok çıkışı", "Kullanım talebi oluşturun; son kullanma tarihi en yakın lotlar önce seçilir."],
     transfer: ["Stok transferi", "Stoğu depolama konumları arasında taşıyın."],
     dispose: ["Stok imhası", "Süresi dolmuş, hasarlı veya kontamine stoğu kaldırın."],
     history: ["İşlem geçmişi", "Tüm stok hareketlerinin salt okunur kaydı."],
@@ -138,7 +138,7 @@ const descriptions: Record<Lang, Record<Page, [string, string]>> = {
     alerts: ["Uyarılar", "İstisnaları inceleyin, envanteri kontrol altında tutun."],
     orders: ["Satın alma siparişleri", "Laboratuvar alımlarını planlayın, inceleyin ve onaylayın."],
     equipment: ["Ekipman ve bakım", "Laboratuvar ekipmanı ve servis kayıtları."],
-    reports: ["Raporlar", "Doğrudan veritabanı view'larından envanter raporları."],
+    reports: ["Raporlar", "Güncel operasyonel envanter raporları."],
     users: ["Kullanıcılar ve roller", "Laboratuvar çalışma alanı erişimini yönetin."],
     audit: ["Denetim kaydı", "Değişikliklerin değiştirilemez kaydı. Hassas değerler hariç tutulur."],
     profile: ["Profilim", "Hesap bilgileriniz ve parolanız."],
@@ -191,7 +191,6 @@ function Sidebar({ page, go, lang, me, badge }: { page: Page; go: (p: Page) => v
         })}
         <div className="lab-footer">
           <strong>{l(lang, "Central laboratory", "Merkez laboratuvar")}</strong>
-          <span>cme301_lab · PostgreSQL</span>
         </div>
       </aside>
       {mobileOpen && <button className="menu-backdrop" onClick={() => setMobileOpen(false)} />}
@@ -361,7 +360,7 @@ function SignIn({
           <hr />
           {[
             ["01", l(lang, "Trace every lot", "Her lotu izleyin"), l(lang, "A complete chain of custody.", "Eksiksiz bir gözetim zinciri.")],
-            ["02", l(lang, "Use the right stock first", "Doğru stoğu önce kullanın"), l(lang, "Expiry-led allocation with FEFO.", "FEFO ile son kullanma odaklı dağılım.")],
+            ["02", l(lang, "Use the right stock first", "Doğru stoğu önce kullanın"), l(lang, "Stock closest to expiry is used first.", "Son kullanma tarihi en yakın stok önce kullanılır.")],
             ["03", l(lang, "Stay one step ahead", "Bir adım önde olun"), l(lang, "Actionable alerts, not surprises.", "Sürprizler değil, eyleme dönük uyarılar.")],
           ].map((x) => (
             <div className="benefit" key={x[0]}>

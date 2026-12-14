@@ -142,7 +142,6 @@ export function ErrorNotice({ error, lang }: { error: unknown; lang: Lang }) {
     <div className="notice danger-note">
       <strong>
         {t ? l(lang, t[0], t[1]) : l(lang, "Something went wrong", "Bir sorun oluştu")}
-        {e.code && /^[0-9A-Z]{5}$/.test(e.code) ? ` · SQLSTATE ${e.code}` : ""}
       </strong>
       <span>{e.message}</span>
     </div>
@@ -239,7 +238,7 @@ export function Button({
 }
 
 export function Loading({ lang }: { lang: Lang }) {
-  return <div className="card loading-card">{l(lang, "Loading from the database…", "Veritabanından yükleniyor…")}</div>;
+  return <div className="card loading-card">{l(lang, "Loading…", "Yükleniyor…")}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

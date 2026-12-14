@@ -2195,7 +2195,8 @@ code { padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.06); font-f
 [data-theme="dark"] .order-total,
 [data-theme="dark"] .price-add { border-color: #3a3b37; }
 [data-theme="dark"] code { background: rgba(255,255,255,.1); }
-.topbar { grid-template-columns: 170px minmax(200px, 453px) auto auto 1fr; }
+@media (min-width: 1051px) { .topbar { grid-template-columns: 170px minmax(200px, 453px) auto auto 1fr; } }
+@media (max-width: 1050px) and (min-width: 721px) { .topbar { grid-template-columns: minmax(0, 1fr) minmax(120px, 2fr) auto auto auto; } .topbar > strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
 .topbar .account { justify-self: end; }
 /* location accordion */
 .tree-toggle, .tree-leaf { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; font-size: 10px; }
@@ -2280,3 +2281,15 @@ code { padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.06); font-f
 @media (max-width: 900px) { .chart-row.three { grid-template-columns: 1fr; } }
 .viz .panel-title { flex-wrap: wrap; gap: 4px 12px; align-items: flex-start; }
 .viz .panel-title > div { flex: 1 1 180px; min-width: 0; }
+
+/* sign-in: one column when the two panels no longer fit */
+@media (max-width: 960px) {
+  .signin { grid-template-columns: 1fr; }
+  .brand-panel { display: none; }
+  .signin-form { min-height: 100dvh; justify-content: center; }
+}
+[data-theme="dark"] .signin-form .field, [data-theme="dark"] .signin-form .field span { color: #c5c7be; }
+@media (max-width: 1050px) and (min-width: 721px) {
+  .account-summary > :not(:first-child) { display: none; }
+  .account-summary { width: auto; min-width: 0; }
+}

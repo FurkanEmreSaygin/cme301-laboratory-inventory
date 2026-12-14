@@ -88,7 +88,7 @@ export function Alerts() {
           ]}
         />
         {manager && (
-          <Button secondary onClick={() => act(() => api("/alerts/refresh", {}), l(lang, "Alerts refreshed (sp_refresh_alerts).", "Uyarılar yenilendi (sp_refresh_alerts)."))}>
+          <Button secondary onClick={() => act(() => api("/alerts/refresh", {}), l(lang, "Alerts refreshed.", "Uyarılar yenilendi."))}>
             {l(lang, "Refresh alerts now", "Uyarıları şimdi yenile")}
           </Button>
         )}
@@ -296,14 +296,21 @@ export function Orders() {
                         <>
                           <div className={`notice ${mine ? "warning" : "success"}`}>
                             <strong>{mine ? l(lang, "You created this order.", "Bu siparişi siz oluşturdunuz.") : l(lang, "You can approve this order.", "Bu siparişi onaylayabilirsiniz.")}</strong>
-                            <span>{l(lang, "Approver must differ from the creator (ck_po_approver).", "Onaylayan, oluşturandan farklı olmalı (ck_po_approver).")}</span>
+                            <span>{l(lang, "Approver must differ from the creator.", "Onaylayan, oluşturandan farklı olmalı.")}</span>
                           </div>
                           <Button disabled={mine} onClick={() => change(sel.po_id, "APPROVED")}>
                             {l(lang, "Approve order", "Siparişi onayla")}
                           </Button>
                         </>
                       )}
-                      {sel.status === "APPROVED" && <Button onClick={() => change(sel.po_id, "RECEIVED")}>{l(lang, "Mark as received", "Teslim alındı olarak işaretle")}</Button>}
+                      {sel.status === "APPROVED" && (
+                        <>
+                          <div className="notice warning">
+                            <span>{l(lang, "This only closes the order. Record the delivered lots with Goods receipt.", "Bu yalnızca siparişi kapatır. Gelen lotları Mal kabul ekranından girin.")}</span>
+                          </div>
+                          <Button onClick={() => change(sel.po_id, "RECEIVED")}>{l(lang, "Mark as received", "Teslim alındı olarak işaretle")}</Button>
+                        </>
+                      )}
                       {["DRAFT", "SUBMITTED", "APPROVED"].includes(sel.status) && (
                         <Button secondary onClick={() => change(sel.po_id, "CANCELLED")}>
                           {l(lang, "Cancel order", "Siparişi iptal et")}
@@ -587,13 +594,6 @@ export function Reports() {
   if (isManager(me)) tabs.push(["reconciliation", l(lang, "Reconciliation check", "Mutabakat kontrolü")]);
   const [tab, setTab] = useState<ReportKey>("low-stock");
   const state = useApi<Record<string, unknown>[]>(`/reports/${tab}`);
-  const source: Record<ReportKey, string> = {
-    "low-stock": "v_low_stock",
-    expiring: "v_expiring_lots",
-    expired: "v_expired_lots",
-    "by-category": "category ⟕ item ⟕ lot ⟕ stock",
-    reconciliation: "v_stock_reconciliation",
-  };
   const show = (v: unknown, key: string) =>
     v === null || v === undefined ? "—" : typeof v === "number" && !key.endsWith("_id") && key !== "items" && key !== "days_left" ? v.toFixed(2) : key.endsWith("_date") ? fmtDate(String(v), lang) : String(v);
   return (
@@ -635,7 +635,7 @@ export function Reports() {
                 </table>
                 {!rows.length && <Empty>{l(lang, "No rows. Nothing needs attention here.", "Satır yok. Burada ilgilenilecek bir şey yok.")}</Empty>}
                 <div className="table-footer">
-                  {l(lang, `${rows.length} rows · source: ${source[tab]}`, `${rows.length} satır · kaynak: ${source[tab]}`)}
+                  {l(lang, `${rows.length} rows`, `${rows.length} satır`)}
                   <Button secondary onClick={() => downloadCsv(`${tab}.csv`, cols, rows.map((r) => cols.map((c) => r[c] as string)))}>
                     {l(lang, "Export CSV ↓", "CSV indir ↓")}
                   </Button>

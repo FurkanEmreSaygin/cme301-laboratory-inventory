@@ -194,10 +194,10 @@ export function UsersRoles() {
                 <h3>{l(lang, "Role reference · Read only", "Rol referansı · Salt okunur")}</h3>
                 <div>
                   {[
-                    [1, l(lang, "Full access (lab_admin)", "Tam erişim (lab_admin)")],
-                    [2, l(lang, "Catalogue, approvals, alerts (lab_manager)", "Katalog, onaylar, uyarılar (lab_manager)")],
-                    [3, l(lang, "Stock operations, draft orders (lab_technician)", "Stok işlemleri, taslak sipariş (lab_technician)")],
-                    [4, l(lang, "Stock and expiry reports (lab_viewer)", "Stok ve son kullanma raporları (lab_viewer)")],
+                    [1, l(lang, "Full access", "Tam erişim")],
+                    [2, l(lang, "Catalogue, approvals, alerts", "Katalog, onaylar, uyarılar")],
+                    [3, l(lang, "Stock operations, draft orders", "Stok işlemleri, taslak sipariş")],
+                    [4, l(lang, "Stock and expiry reports", "Stok ve son kullanma raporları")],
                   ].map(([r, t]) => (
                     <p key={r}>
                       <strong>{roleLabel(lang, Number(r))}</strong>
@@ -227,11 +227,6 @@ export function UsersRoles() {
                   ))}
                 </select>
               </Field>
-              {!editing && (
-                <Field label={l(lang, "Database login (optional)", "Veritabanı girişi (isteğe bağlı)")}>
-                  <input value={form.dbLogin} onChange={(e) => setForm({ ...form, dbLogin: e.target.value })} />
-                </Field>
-              )}
               <label className="check">
                 <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
                 {l(lang, "Active account", "Aktif hesap")}
@@ -475,7 +470,7 @@ export function AuditLog() {
                     <pre>{show(active.new_value, "new")}</pre>
                   </div>
                   {active.action === "UPDATE" && <strong>{l(lang, `${changed.length} field(s) changed`, `${changed.length} alan değişti`)}</strong>}
-                  <p>{l(lang, "Password hashes are never included in the audit log (fn_audit removes them).", "Parola hash'leri denetim kaydına asla girmez (fn_audit çıkarır).")}</p>
+                  <p>{l(lang, "Password hashes are never included in the audit log.", "Parola bilgileri denetim kaydına asla girmez.")}</p>
                   <small>{l(lang, "Read only · Entries cannot be changed or deleted.", "Salt okunur · Kayıtlar değiştirilemez veya silinemez.")}</small>
                 </aside>
               )}
@@ -527,8 +522,6 @@ export function Profile() {
         <hr />
         <small>{l(lang, "E-MAIL", "E-POSTA")}</small>
         <strong>{me.email ?? "—"}</strong>
-        <small>{l(lang, "DATABASE ROLE", "VERİTABANI ROLÜ")}</small>
-        <strong>{["", "lab_admin", "lab_manager", "lab_technician", "lab_viewer"][me.roleId]}</strong>
         <small>{l(lang, "ACCESS", "ERİŞİM")}</small>
         <p>{l(lang, ...access[me.roleId])}</p>
         <footer>{l(lang, "Need to change your details? Contact your administrator.", "Bilgilerinizi değiştirmek mi istiyorsunuz? Yöneticinizle iletişime geçin.")}</footer>

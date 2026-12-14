@@ -56,13 +56,16 @@ SELECT pg_temp.expect_err('P07 unknown item (nothing to issue)',$$CALL sp_issue_
 SELECT pg_temp.expect_ok('P08 goods receipt',$$CALL sp_receive_stock(1,'T-A3',1,current_date+300,10,2,3)$$);
 SELECT pg_temp.expect_err('P09 receipt with expired date',$$CALL sp_receive_stock(1,'T-OLD',1,current_date-1,10,2,3)$$,'22023');
 -- compound fault: batch of three issues, third fails, all rolled back
-DO $$ BEGIN
+DO $$ DECLARE done integer:=0; BEGIN
   BEGIN
-    CALL sp_issue_stock(2,1,3,'batch'); CALL sp_issue_stock(3,1,3,'batch'); CALL sp_issue_stock(3,9999,3,'batch');
+    CALL sp_issue_stock(2,0.5,3,'batch'); done:=done+1;
+    CALL sp_issue_stock(3,1,3,'batch');   done:=done+1;
+    CALL sp_issue_stock(3,9999,3,'batch');
     INSERT INTO res VALUES ('C01 batch of 3, third fails',false,'no error');
   EXCEPTION WHEN OTHERS THEN
     INSERT INTO res VALUES ('C01 batch of 3, third fails: whole batch rolled back',
-      (SELECT count(*)=0 FROM stock_transaction WHERE reason='batch'), 'batch rows left: '||(SELECT count(*) FROM stock_transaction WHERE reason='batch'));
+      done=2 AND SQLSTATE='P0001' AND (SELECT count(*)=0 FROM stock_transaction WHERE reason='batch'),
+      'completed before failure: '||done||', batch rows left: '||(SELECT count(*) FROM stock_transaction WHERE reason='batch'));
   END; END $$;
 
 DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='public_nobody') THEN CREATE ROLE public_nobody NOLOGIN; END IF; END $$;
@@ -94,6 +97,7 @@ SELECT pg_temp.as_role('R13 technician creates DRAFT PO','lab_technician','INSER
 SELECT pg_temp.as_role('R14 technician cannot set PO status','lab_technician',$$INSERT INTO purchase_order(supplier_id,created_by,status) VALUES (1,3,'APPROVED')$$,false);
 SELECT pg_temp.as_role('R15 manager cannot read password hashes','lab_manager','SELECT password_hash FROM app_user',false);
 SELECT pg_temp.as_role('R16 manager reads usernames','lab_manager','SELECT username FROM app_user',true);
+UPDATE purchase_order SET status='SUBMITTED' WHERE status='DRAFT';
 SELECT pg_temp.as_role('R17 manager approves PO','lab_manager','UPDATE purchase_order SET status=''APPROVED'', approved_by=2',true);
 SELECT pg_temp.as_role('R18 manager adds an item','lab_manager',$$INSERT INTO item(catalog_no,name,item_type,category_id,unit) VALUES ('V3','x','CONSUMABLE',3,'box')$$,true);
 SELECT pg_temp.as_role('R19 manager cannot UPDATE stock directly','lab_manager','UPDATE stock SET quantity=999',false);
@@ -122,7 +126,95 @@ INSERT INTO res SELECT 'E10 stock matches complete ledger', NOT EXISTS(SELECT 1 
 CREATE TEMP TABLE alert_count AS SELECT count(*) AS n FROM alert WHERE status IN ('OPEN','ACKNOWLEDGED');
 CALL lab.sp_refresh_alerts(); CALL lab.sp_refresh_alerts();
 INSERT INTO res SELECT 'E11 alert refresh is idempotent', (SELECT count(*) FROM alert WHERE status IN ('OPEN','ACKNOWLEDGED'))=(SELECT n FROM alert_count), 'no duplicate active alerts';
+-- remove a real alert and plant a stale one: the refresh must undo both
+CREATE FUNCTION pg_temp.spoil_alerts() RETURNS void LANGUAGE sql AS $$
+ DELETE FROM lab.alert WHERE alert_type='LOW_STOCK' AND item_id=5 AND status<>'RESOLVED';
+ INSERT INTO lab.alert(alert_type,lot_id,message) VALUES ('EXPIRED',2,'stale') ON CONFLICT DO NOTHING;
+$$;
+CREATE TEMP VIEW alerts_right AS SELECT
+ EXISTS(SELECT 1 FROM lab.alert WHERE alert_type='LOW_STOCK' AND item_id=5 AND status='OPEN')
+ AND NOT EXISTS(SELECT 1 FROM lab.alert WHERE alert_type='EXPIRED' AND lot_id=2 AND status='OPEN') AS ok;
+UPDATE item SET min_stock=1000 WHERE item_id=5;
+INSERT INTO res SELECT 'E11b raising the minimum alerts at once',
+ EXISTS(SELECT 1 FROM alert WHERE alert_type='LOW_STOCK' AND item_id=5 AND status='OPEN'), '';
+SELECT pg_temp.spoil_alerts();
+CALL lab.sp_refresh_alerts();
+INSERT INTO res SELECT 'E11c refresh recreates and resolves alerts', ok, '' FROM alerts_right;
 INSERT INTO res SELECT 'E12 audit trigger writes records', EXISTS(SELECT 1 FROM audit_log WHERE table_name='stock'), 'stock audit present';
+
+-- ---- storage temperature (item 1 needs -20; location 1 is a 22 C room, 3 a -80 freezer)
+SELECT pg_temp.expect_err('S01 receipt into a warm room', $$CALL lab.sp_receive_stock(1,'T-HOT',1,current_date+90,1,1,3)$$, '23514');
+INSERT INTO res SELECT 'S01b refused receipt leaves no lot', NOT EXISTS(SELECT 1 FROM lot WHERE lot_no='T-HOT'), '';
+SELECT pg_temp.expect_err('S02 transfer -20 reagent to -80', $$CALL lab.sp_transfer_stock(2,2,3,1,3,'bad')$$, '23514');
+SELECT pg_temp.expect_err('S03 warm a freezer that holds stock', $$UPDATE lab.location SET temp_celsius=22 WHERE location_id=2$$, '23514');
+SELECT pg_temp.expect_err('S04 change item temperature away from stock', $$UPDATE lab.item SET storage_temp_c=4 WHERE item_id=1$$, '23514');
+SELECT pg_temp.expect_ok('S05 within 5 degrees is accepted', $$UPDATE lab.location SET temp_celsius=-18 WHERE location_id=2$$);
+
+-- ---- purchase order life cycle
+INSERT INTO purchase_order(supplier_id,created_by) VALUES (1,3);
+CREATE TEMP TABLE flow_po AS SELECT max(po_id) AS po_id FROM purchase_order;
+SELECT pg_temp.expect_err('O01 new order cannot be APPROVED', $$INSERT INTO lab.purchase_order(supplier_id,created_by,status) VALUES (1,3,'APPROVED')$$, '23514');
+SELECT pg_temp.expect_err('O02 DRAFT cannot jump to APPROVED', $$UPDATE lab.purchase_order SET status='APPROVED',approved_by=2 WHERE po_id=(SELECT po_id FROM flow_po)$$, '23514');
+SELECT pg_temp.expect_ok('O03 DRAFT to SUBMITTED', $$UPDATE lab.purchase_order SET status='SUBMITTED' WHERE po_id=(SELECT po_id FROM flow_po)$$);
+SELECT pg_temp.expect_err('O04 approval without approver', $$UPDATE lab.purchase_order SET status='APPROVED' WHERE po_id=(SELECT po_id FROM flow_po)$$, '23514');
+SELECT pg_temp.expect_err('O05 line added after submit', $$INSERT INTO lab.po_line SELECT po_id,1,1,1,1 FROM flow_po$$, '23514');
+SELECT pg_temp.expect_ok('O06 SUBMITTED to APPROVED', $$UPDATE lab.purchase_order SET status='APPROVED',approved_by=2 WHERE po_id=(SELECT po_id FROM flow_po)$$);
+SELECT pg_temp.expect_err('O07 APPROVED cannot go back', $$UPDATE lab.purchase_order SET status='DRAFT' WHERE po_id=(SELECT po_id FROM flow_po)$$, '23514');
+
+-- ---- compound faults C2, C3, C5 of report section 3.9 (C4 needs two sessions: gui/server/tools/concurrency.js)
+CALL lab.sp_receive_stock(6,'TU-2',3,current_date+100,2,6,3);
+SELECT pg_temp.expect_err('C02 expired lot would cover, unexpired does not', $$CALL lab.sp_issue_stock(6,10,3,'c2')$$, 'P0001');
+INSERT INTO res SELECT 'C02b expired and new lot untouched',
+  (SELECT sum(s.quantity) FILTER (WHERE l.lot_no='TU-1')=30 AND sum(s.quantity) FILTER (WHERE l.lot_no='TU-2')=2
+     FROM stock s JOIN lot l USING(lot_id) WHERE l.item_id=6), '';
+SELECT pg_temp.as_role('C03 no right AND invalid quantity','lab_viewer','CALL sp_issue_stock(1,-5,4,''c3'')',false);
+SELECT pg_temp.expect_err('C05 unknown user AND too much', $$CALL lab.sp_issue_stock(1,100000,999,'c5')$$, '23503');
+INSERT INTO res SELECT 'C05b compound faults wrote nothing', NOT EXISTS(SELECT 1 FROM stock_transaction WHERE reason IN ('c2','c3','c5')), '';
+
+-- ---- real logins: the owner shortcut does not apply to them
+CREATE ROLE lab_test_tech LOGIN IN ROLE lab_technician;
+CREATE ROLE lab_test_mgr LOGIN IN ROLE lab_manager;
+CREATE ROLE lab_test_none LOGIN IN ROLE lab_manager;
+UPDATE app_user SET db_login='lab_test_tech' WHERE user_id=3;
+UPDATE app_user SET db_login='lab_test_mgr' WHERE user_id=2;
+CREATE FUNCTION pg_temp.as_login(id text, login text, r text, stmt text, expected_state text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE got text:='ok';
+BEGIN
+ PERFORM set_config('lab.actor_id','',true);
+ BEGIN
+  EXECUTE format('SET LOCAL SESSION AUTHORIZATION %I', login);
+  IF r IS NOT NULL THEN EXECUTE format('SET LOCAL ROLE %I', r); END IF;
+  EXECUTE stmt;
+ EXCEPTION WHEN OTHERS THEN got:=SQLSTATE; END;
+ RESET ROLE;
+ RESET SESSION AUTHORIZATION;
+ INSERT INTO res VALUES (id, got=expected_state, login||': '||got);
+END $$;
+SELECT pg_temp.as_login('L01 own login and number','lab_test_tech',NULL,$$CALL lab.sp_issue_stock(1,0.5,3,'l01')$$,'ok');
+SELECT pg_temp.as_login('L02 another user number','lab_test_tech',NULL,$$CALL lab.sp_issue_stock(1,0.5,1,'l02')$$,'42501');
+SELECT pg_temp.as_login('L03 selected role does not match the user','reagentry_app','lab_manager',$$CALL lab.sp_issue_stock(1,0.5,3,'l03')$$,'42501');
+SELECT pg_temp.as_login('L03b matching role is accepted','reagentry_app','lab_technician',$$CALL lab.sp_issue_stock(1,0.5,3,'l03b')$$,'ok');
+SELECT pg_temp.as_login('L04 manager adds category with a forged actor','lab_test_mgr',NULL,
+  $$SELECT set_config('lab.actor_id','1',true); INSERT INTO lab.category(name) VALUES ('l04')$$,'ok');
+INSERT INTO res SELECT 'L04b audit names the real login, not the forged number',
+  (SELECT user_id=2 FROM audit_log WHERE table_name='category' AND new_value->>'name'='l04'), '';
+SELECT pg_temp.as_login('L05 unmapped login cannot write','lab_test_none',NULL,$$INSERT INTO lab.category(name) VALUES ('l05')$$,'42501');
+SELECT pg_temp.as_login('L06 app login alone reads no table','reagentry_app',NULL,$$SELECT * FROM lab.item$$,'42501');
+SELECT pg_temp.as_login('L07 app login cannot write anonymously','reagentry_app','lab_manager',$$INSERT INTO lab.category(name) VALUES ('l07')$$,'42501');
+SELECT pg_temp.as_login('L08 second fn_actor for another user is refused','reagentry_app',NULL,$$SELECT lab.fn_actor(1); SELECT lab.fn_actor(2)$$,'42501');
+SELECT set_config('lab.actor_id','',true);
+SELECT pg_temp.spoil_alerts();
+CREATE TEMP TABLE audit_mark AS SELECT max(log_id) AS id FROM audit_log;
+SELECT pg_temp.as_login('L09 app timed alert refresh','reagentry_app',NULL,$$CALL lab.sp_refresh_alerts()$$,'ok');
+INSERT INTO res SELECT 'L09b timed refresh works and is audited as system', (SELECT ok FROM alerts_right)
+ AND (SELECT count(*)>=2 AND bool_and(user_id IS NULL) FROM audit_log WHERE table_name='alert' AND log_id>(SELECT id FROM audit_mark)), '';
+SELECT pg_temp.as_login('L10 creator of an order cannot be faked','reagentry_app','lab_technician',
+  $$SELECT set_config('lab.actor_id','3',true); INSERT INTO lab.purchase_order(supplier_id,created_by) VALUES (1,2)$$,'42501');
+GRANT lab_manager TO lab_test_tech;
+SELECT pg_temp.as_login('L11 login holding more than its app role is refused','lab_test_tech',NULL,$$INSERT INTO lab.category(name) VALUES ('l11')$$,'42501');
+SELECT pg_temp.expect_err('S06 lot cannot move to another item', $$UPDATE lab.lot SET item_id=4 WHERE lot_id=1$$, '23514');
+SELECT pg_temp.expect_err('S07 extreme temperatures are rejected, not overflow', $$UPDATE lab.location SET temp_celsius=32000 WHERE location_id=2$$, '23514');
+INSERT INTO res SELECT 'E13 stock still matches the ledger', NOT EXISTS(SELECT 1 FROM v_stock_reconciliation WHERE difference<>0), '';
 SELECT id, CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END AS result, info FROM res ORDER BY id;
 SELECT count(*) FILTER (WHERE ok) AS passed, count(*) FILTER (WHERE NOT ok) AS failed, count(*) AS total FROM res;
 DO $$ BEGIN IF EXISTS(SELECT 1 FROM res WHERE NOT ok) THEN RAISE EXCEPTION 'Test suite failed'; END IF; END $$;

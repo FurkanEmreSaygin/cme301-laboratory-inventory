@@ -36,7 +36,7 @@ Legend for each screen: **Who** = roles that see it (A Admin, M Lab Manager, T T
   · account locked after repeated failed attempts (`failed_logins`) · database not reachable.
 * No "register" link: accounts are created by the Admin.
 * Data: `app_user` (username, password_hash, is_active, failed_logins, role_id). Passwords are checked
-  against an Argon2/bcrypt hash; the hash is never shown.
+  against a salted scrypt hash; the hash is never shown.
 
 ## 2. Dashboard — MVP · Who: A M T V (content by role)
 
@@ -62,7 +62,7 @@ Legend for each screen: **Who** = roles that see it (A Admin, M Lab Manager, T T
   · **expiry date** (required, must be in the future)
   · quantity (> 0, max. 2 decimals, shows the item's unit) · storage location (tree picker).
 * Helper texts: item type, required storage temperature of a reagent, temperature of the chosen location
-  (warning if they differ — the database check for this is planned for Phase II).
+  (the database refuses a difference of more than 5 °C).
 * If the lot number already exists for the item, show its expiry date and supplier; they must match
   (otherwise the procedure refuses: "Existing lot expiry or supplier differs").
 * Buttons: **Receive** · Cancel. Result: success toast + the new RECEIPT row.

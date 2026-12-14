@@ -53,4 +53,16 @@ GRANT EXECUTE ON PROCEDURE sp_refresh_alerts() TO lab_admin,lab_manager;
 GRANT SELECT ON v_expired_lots TO lab_admin,lab_manager,lab_technician,lab_viewer;
 GRANT SELECT ON v_stock_reconciliation TO lab_admin,lab_manager;
 
+-- Login of the GUI server. NOINHERIT: it has no table rights until it takes a user's role with SET ROLE.
+-- No password here; gui/start.ps1 sets a random one at every start.
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='reagentry_app') THEN CREATE ROLE reagentry_app LOGIN; END IF; END $$;
+ALTER ROLE reagentry_app LOGIN NOSUPERUSER NOINHERIT NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+-- Granted again from scratch: an older membership keeps its own INHERIT option.
+REVOKE lab_admin, lab_manager, lab_technician, lab_viewer FROM reagentry_app;
+GRANT lab_admin, lab_manager, lab_technician, lab_viewer TO reagentry_app;
+GRANT USAGE ON SCHEMA lab TO reagentry_app;
+GRANT EXECUTE ON FUNCTION fn_actor(integer), fn_auth_lookup(text), fn_auth_by_id(integer),
+      fn_auth_attempt(integer,integer), fn_auth_success(integer), fn_set_own_password(integer,text) TO reagentry_app;
+GRANT EXECUTE ON PROCEDURE sp_refresh_alerts() TO reagentry_app;
+
 COMMIT;

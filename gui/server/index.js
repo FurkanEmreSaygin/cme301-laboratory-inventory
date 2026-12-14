@@ -1,4 +1,5 @@
 // Reagentry API server. Start with start.ps1 (it asks for the database password; nothing is stored).
+// Connects as the limited login reagentry_app, never as the database owner.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -13,6 +14,7 @@ import {
   pool,
   tempPassword,
   tryRows,
+  userById,
   userNames,
   verifyPassword,
 } from "./db.js";
@@ -21,6 +23,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3001);
 const LOCK_AFTER = 5; // failed sign-ins before an account is locked
 const IDLE_MINUTES = 30; // session idle timeout
+const ALERT_REFRESH_MINUTES = 60; // expiry alerts must appear even when no stock moves
 
 const app = express();
 app.use(express.json({ limit: "200kb" }));
@@ -57,23 +60,19 @@ app.post(
   wrap(async (req, res) => {
     const { username, password } = req.body || {};
     if (!username || !password) throw new AppError(400, "LOGIN_REQUIRED", "Username and password are required");
-    const { rows } = await pool.query(
-      `SELECT user_id, username, full_name, email, role_id, is_active, failed_logins, password_hash
-         FROM lab.app_user WHERE username = $1`,
-      [String(username).trim()],
-    );
+    const { rows } = await pool.query("SELECT * FROM lab.fn_auth_lookup($1)", [String(username).trim()]);
     const u = rows[0];
     if (!u) throw new AppError(401, "BAD_CREDENTIALS", "Wrong username or password");
     if (!u.is_active) throw new AppError(403, "ACCOUNT_INACTIVE", "This account is inactive");
-    if (u.failed_logins >= LOCK_AFTER) throw new AppError(423, "ACCOUNT_LOCKED", "This account is locked");
+    // The attempt is counted first (and cleared on success), so parallel guesses cannot slip past the lock.
+    const attempt = (await pool.query("SELECT lab.fn_auth_attempt($1, $2) AS n", [u.user_id, LOCK_AFTER])).rows[0].n;
+    if (attempt === null) throw new AppError(423, "ACCOUNT_LOCKED", "This account is locked");
     if (!verifyPassword(String(password), u.password_hash)) {
-      await pool.query("UPDATE lab.app_user SET failed_logins = failed_logins + 1 WHERE user_id = $1", [u.user_id]);
-      const left = LOCK_AFTER - u.failed_logins - 1;
+      const left = LOCK_AFTER - attempt;
       if (left <= 0) throw new AppError(423, "ACCOUNT_LOCKED", "This account is now locked");
       throw new AppError(401, "BAD_CREDENTIALS", `Wrong username or password (${left} attempts left)`);
     }
-    if (u.failed_logins > 0)
-      await pool.query("UPDATE lab.app_user SET failed_logins = 0 WHERE user_id = $1", [u.user_id]);
+    await pool.query("SELECT lab.fn_auth_success($1)", [u.user_id]);
     const sid = crypto.randomBytes(24).toString("base64url");
     sessions.set(sid, { userId: u.user_id, last: Date.now() });
     res.setHeader("Set-Cookie", `rg_sid=${sid}; HttpOnly; SameSite=Lax; Path=/`);
@@ -102,13 +101,7 @@ app.use("/api", requireUser);
 app.get(
   "/api/me",
   wrap(async (req, res) => {
-    const u = await run(
-      req,
-      async (c) =>
-        (await c.query("SELECT user_id, username, full_name, email, role_id FROM app_user WHERE user_id=$1", [req.user.userId]))
-          .rows[0],
-      { elevated: true },
-    );
+    const u = await run(req, (c) => userById(c, req.user.userId), { elevated: true });
     res.json(profileOf(u));
   }),
 );
@@ -121,10 +114,10 @@ app.post(
     await run(
       req,
       async (c) => {
-        const { rows } = await c.query("SELECT password_hash FROM app_user WHERE user_id=$1", [req.user.userId]);
-        if (!verifyPassword(String(current || ""), rows[0].password_hash))
+        const me = await userById(c, req.user.userId);
+        if (!verifyPassword(String(current || ""), me.password_hash))
           throw new AppError(422, "WRONG_PASSWORD", "Current password is wrong");
-        await c.query("UPDATE app_user SET password_hash=$2 WHERE user_id=$1", [req.user.userId, hashPassword(String(next))]);
+        await c.query("SELECT fn_set_own_password($1, $2)", [req.user.userId, hashPassword(String(next))]);
       },
       { elevated: true },
     );
@@ -462,9 +455,9 @@ app.post(
     if (!["ACKNOWLEDGED", "RESOLVED"].includes(status)) throw new AppError(400, "22023", "Unknown status");
     await run(req, async (c) => {
       const r = await c.query(
-        `UPDATE alert SET status = $2,
-                resolved_by = CASE WHEN $2 = 'RESOLVED' THEN $3::int ELSE resolved_by END,
-                resolved_at = CASE WHEN $2 = 'RESOLVED' THEN now() ELSE resolved_at END
+        `UPDATE alert SET status = $2::varchar,
+                resolved_by = CASE WHEN $2::varchar = 'RESOLVED' THEN $3::int ELSE resolved_by END,
+                resolved_at = CASE WHEN $2::varchar = 'RESOLVED' THEN now() ELSE resolved_at END
           WHERE alert_id = $1 AND status <> 'RESOLVED'`,
         [num(req.params.id), status, req.user.userId],
       );
@@ -790,11 +783,14 @@ app.post(
       if (!cur) throw new AppError(404, "23503", "Unknown purchase order");
       if (!(NEXT[cur.status] || []).includes(status))
         throw new AppError(422, "22023", `Cannot change ${cur.status} to ${status}`);
-      await c.query(
-        `UPDATE purchase_order SET status = $2,
-                approved_by = CASE WHEN $2 = 'APPROVED' THEN $3::int ELSE approved_by END WHERE po_id = $1`,
-        [num(req.params.id), status, req.user.userId],
+      // The old status is part of the condition: someone else may have changed the order meanwhile.
+      const done = await c.query(
+        `UPDATE purchase_order SET status = $2::varchar,
+                approved_by = CASE WHEN $2::varchar = 'APPROVED' THEN $3::int ELSE approved_by END
+          WHERE po_id = $1 AND status = $4`,
+        [num(req.params.id), status, req.user.userId, cur.status],
       );
+      if (!done.rowCount) throw new AppError(409, "P0001", "The order was changed by someone else; reload it");
     });
     res.json({ ok: true });
   }),
@@ -1007,16 +1003,23 @@ if (fs.existsSync(dist)) {
 // ---------------------------------------------------------------- start
 try {
   const { rows } = await pool.query(
-    "SELECT current_database() AS db, session_user AS login, pg_get_userbyid(datdba) AS owner FROM pg_database WHERE datname = current_database()",
+    `SELECT current_database() AS db, session_user AS login,
+            to_regprocedure('lab.fn_auth_lookup(text)') IS NOT NULL AS installed
+       FROM pg_database WHERE datname = current_database()`,
   );
   const info = rows[0];
-  console.log(`Connected to ${info.db} as ${info.login} (database owner: ${info.owner})`);
-  if (info.login !== info.owner)
-    console.warn(
-      "WARNING: lab.fn_actor accepts this login only for users whose app_user.db_login matches it. Connect as the database owner.",
-    );
+  console.log(`Connected to ${info.db} as ${info.login}`);
+  if (!info.installed)
+    throw new Error("The database schema is older than this server. Reinstall it (lab_phase2/kur_database.bat).");
+  if (info.login !== "reagentry_app") console.warn("WARNING: start the server with start.ps1 so it uses the limited login.");
 } catch (e) {
-  console.error("Cannot connect to PostgreSQL:", e.message);
+  console.error("Cannot start:", e.message);
   process.exit(1);
 }
+
+// Expiry depends on the calendar, not on stock movements, so the full scan also runs on a timer.
+const refreshAlerts = () =>
+  pool.query("CALL lab.sp_refresh_alerts()").catch((e) => console.error("Alert refresh failed:", e.message));
+await refreshAlerts();
+setInterval(refreshAlerts, ALERT_REFRESH_MINUTES * 60_000).unref();
 app.listen(PORT, () => console.log(`Reagentry is running at http://localhost:${PORT}`));

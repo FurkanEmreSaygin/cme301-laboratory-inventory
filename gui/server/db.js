@@ -1,6 +1,6 @@
 // Database access for the Reagentry API.
-// Connection model ("one application login"): the server connects with one PostgreSQL login that owns the
-// database. For every request it opens a transaction, checks the signed-in user with lab.fn_actor (which also
+// Connection model ("one application login"): the server connects as reagentry_app, a login that owns nothing
+// and has no table rights of its own (NOINHERIT). Sign-in goes through the fn_auth_* functions. For every request it opens a transaction, checks the signed-in user with lab.fn_actor (which also
 // records the user for the audit trigger) and then switches to that user's database role with SET LOCAL ROLE.
 // From that point PostgreSQL itself enforces the GRANTs in 04_roles.sql; the server never re-implements them.
 import crypto from "node:crypto";
@@ -13,7 +13,7 @@ pg.types.setTypeParser(1082, (v) => v); // date -> 'YYYY-MM-DD' string (no time-
 export const pool = new pg.Pool({
   host: process.env.PGHOST || "localhost",
   port: Number(process.env.PGPORT || 5432),
-  user: process.env.PGUSER || "postgres",
+  user: process.env.PGUSER || "reagentry_app",
   database: process.env.PGDATABASE || "cme301_lab",
   max: 10,
 });
@@ -29,9 +29,14 @@ export class AppError extends Error {
   }
 }
 
+// The server login cannot read app_user, so statements that run before a role is taken are functions with EXECUTE granted to reagentry_app.
+export async function userById(c, userId) {
+  return (await c.query("SELECT * FROM lab.fn_auth_by_id($1)", [userId])).rows[0];
+}
+
 /**
  * Runs fn(client) in one transaction as the given user.
- * elevated = true keeps the server login (used only for the user's own password change and login counters),
+ * elevated = true takes no role (used only for the user's own profile and password, through fn_* functions),
  * but fn_actor still runs so the audit log records who made the change.
  */
 export async function asUser(userId, fn, { elevated = false } = {}) {
@@ -39,11 +44,11 @@ export async function asUser(userId, fn, { elevated = false } = {}) {
   try {
     await c.query("BEGIN");
     await c.query("SET LOCAL search_path = lab, pg_catalog");
-    const u = await c.query("SELECT role_id, is_active FROM app_user WHERE user_id = $1", [userId]);
-    if (!u.rows.length) throw new AppError(401, "SESSION_EXPIRED", "User no longer exists");
+    const u = await userById(c, userId);
+    if (!u) throw new AppError(401, "SESSION_EXPIRED", "User no longer exists");
     await c.query("SELECT lab.fn_actor($1)", [userId]); // raises 42501 for an inactive user
-    if (!elevated) await c.query(`SET LOCAL ROLE ${ROLE_DB[u.rows[0].role_id]}`);
-    const result = await fn(c, u.rows[0].role_id);
+    if (!elevated) await c.query(`SET LOCAL ROLE ${ROLE_DB[u.role_id]}`);
+    const result = await fn(c, u.role_id);
     await c.query("COMMIT");
     return result;
   } catch (e) {
