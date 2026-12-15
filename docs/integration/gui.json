@@ -1,0 +1,1928 @@
+{
+  "browser": "158.0.8127.108",
+  "utc": "2026-12-15T08:14:16.088Z",
+  "rows": [
+    {
+      "id": "G01",
+      "scenario": "admin ile giriş",
+      "expected": "Admin rolüyle panel açılır.",
+      "actual": "HTTP 200 · Admin · Admin User",
+      "ok": true,
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 1,
+          "username": "admin",
+          "fullName": "Admin User",
+          "email": "admin@example.org",
+          "roleId": 1,
+          "role": "Admin"
+        }
+      },
+      "evidence": [
+        "G01"
+      ]
+    },
+    {
+      "id": "G02",
+      "scenario": "manager ile giriş",
+      "expected": "Lab Manager rolüyle panel açılır.",
+      "actual": "HTTP 200 · Lab Manager · Manager User",
+      "ok": true,
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 2,
+          "username": "manager",
+          "fullName": "Manager User",
+          "email": "manager@example.org",
+          "roleId": 2,
+          "role": "Lab Manager"
+        }
+      },
+      "evidence": [
+        "G02"
+      ]
+    },
+    {
+      "id": "G03",
+      "scenario": "tech1 ile giriş",
+      "expected": "Technician rolüyle panel açılır.",
+      "actual": "HTTP 200 · Technician · Technician One",
+      "ok": true,
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 3,
+          "username": "tech1",
+          "fullName": "Technician One",
+          "email": "tech1@example.org",
+          "roleId": 3,
+          "role": "Technician"
+        }
+      },
+      "evidence": [
+        "G03"
+      ]
+    },
+    {
+      "id": "G04",
+      "scenario": "viewer1 ile giriş",
+      "expected": "Viewer rolüyle panel açılır.",
+      "actual": "HTTP 200 · Viewer · Viewer One",
+      "ok": true,
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 4,
+          "username": "viewer1",
+          "fullName": "Viewer One",
+          "email": "viewer1@example.org",
+          "roleId": 4,
+          "role": "Viewer"
+        }
+      },
+      "evidence": [
+        "G04"
+      ]
+    },
+    {
+      "id": "G05",
+      "scenario": "viewer1 · stok çıkışı yetkisi",
+      "expected": "Yazma menüsü gizlenir. POST /api/issue reddedilir.",
+      "actual": "Dört işlem gizlendi. 1 mL TAQ-001 çıkışı HTTP 403 (42501) aldı. Stok değişmedi.",
+      "ok": true,
+      "before": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ]
+        ],
+        "movements": 14,
+        "lots": 9,
+        "audit": 32,
+        "discrepancies": 0
+      },
+      "after": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ]
+        ],
+        "movements": 14,
+        "lots": 9,
+        "audit": 32,
+        "discrepancies": 0
+      },
+      "r": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "message": "permission denied for table stock_transaction"
+        }
+      },
+      "evidence": [
+        "G05"
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/api/issue",
+        "body": {
+          "itemId": 1,
+          "qty": 1
+        }
+      }
+    },
+    {
+      "id": "G06",
+      "scenario": "manager · yinelenen kategori",
+      "expected": "PCR Reagents ikinci kez eklenemez.",
+      "actual": "HTTP 409 (23505). Tek kayıt kaldı.",
+      "ok": true,
+      "r": {
+        "status": 409,
+        "body": {
+          "code": "23505",
+          "message": "duplicate key value violates unique constraint \"category_name_key\"",
+          "constraint": "category_name_key"
+        }
+      },
+      "evidence": [
+        "G06"
+      ]
+    },
+    {
+      "id": "G07",
+      "scenario": "tech1 · Eksik lot numarası",
+      "expected": "Mal kabul formu gönderilmez.",
+      "actual": "Lütfen bu alanı doldurun. · POST sayısı 0",
+      "ok": true,
+      "valid": {
+        "error": true,
+        "message": "Lütfen bu alanı doldurun.",
+        "value": ""
+      },
+      "attempts": 0,
+      "evidence": [
+        "G07"
+      ]
+    },
+    {
+      "id": "G08",
+      "scenario": "tech1 · geçmiş SKT",
+      "expected": "01.02.2020 kabul edilmez.",
+      "actual": "Tarayıcı en erken 15.12.2026 tarihini istedi. İstek gönderilmedi.",
+      "ok": true,
+      "valid": {
+        "error": true,
+        "message": "Değer 15.12.2026 veya daha ileri olmalıdır.",
+        "value": "2020-02-01"
+      },
+      "attempts": 0,
+      "evidence": [
+        "G08"
+      ]
+    },
+    {
+      "id": "G09",
+      "scenario": "tech1 · Negatif miktar -2",
+      "expected": "Mal kabul formu gönderilmez.",
+      "actual": "Değer 0,01 veya daha büyük olmalıdır. · POST sayısı 0",
+      "ok": true,
+      "valid": {
+        "error": true,
+        "message": "Değer 0,01 veya daha büyük olmalıdır.",
+        "value": "-2"
+      },
+      "attempts": 0,
+      "evidence": [
+        "G09"
+      ]
+    },
+    {
+      "id": "G10",
+      "scenario": "tech1 · Sıfır miktar 0",
+      "expected": "Mal kabul formu gönderilmez.",
+      "actual": "Değer 0,01 veya daha büyük olmalıdır. · POST sayısı 0",
+      "ok": true,
+      "valid": {
+        "error": true,
+        "message": "Değer 0,01 veya daha büyük olmalıdır.",
+        "value": "0"
+      },
+      "attempts": 0,
+      "evidence": [
+        "G10"
+      ]
+    },
+    {
+      "id": "G11",
+      "scenario": "tech1 · üç ondalık basamak",
+      "expected": "1,234 paket reddedilir.",
+      "actual": "Tarayıcı 1,23 veya 1,24 önerdi. İstek gönderilmedi.",
+      "ok": true,
+      "valid": {
+        "error": true,
+        "message": "Lütfen geçerli bir değer girin. En yakın iki geçerli değer şunlardır: 1,23 ve 1,24.",
+        "value": "1.234"
+      },
+      "attempts": 0,
+      "evidence": [
+        "G11"
+      ]
+    },
+    {
+      "id": "G12",
+      "scenario": "API · 30 Şubat 2027",
+      "expected": "Geçersiz tarih reddedilir, lot açılmaz.",
+      "actual": "HTTP 422 / 22008 · lot sayısı 9 → 9",
+      "ok": true,
+      "r": {
+        "status": 422,
+        "body": {
+          "code": "22008",
+          "message": "date/time field value out of range: \"2027-02-30\""
+        }
+      },
+      "before": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ]
+        ],
+        "movements": 14,
+        "lots": 9,
+        "audit": 32,
+        "discrepancies": 0
+      },
+      "after": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ]
+        ],
+        "movements": 14,
+        "lots": 9,
+        "audit": 32,
+        "discrepancies": 0
+      },
+      "evidence": [],
+      "request": {
+        "method": "POST",
+        "path": "/api/receive",
+        "body": {
+          "itemId": 6,
+          "lotNo": "QA-BAD",
+          "qty": 8,
+          "locationId": 6,
+          "expiry": "2027-02-30"
+        }
+      }
+    },
+    {
+      "id": "G13",
+      "scenario": "tech1 · mal kabul",
+      "expected": "QA-TUBE lotuna C1 dolabında 8 paket eklenir.",
+      "actual": "HTTP 200. Lot 20 açıldı, bakiye 8 paket oldu. Bir hareket eklendi.",
+      "ok": true,
+      "before": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ]
+        ],
+        "movements": 14,
+        "lots": 9,
+        "audit": 32,
+        "discrepancies": 0
+      },
+      "after": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            6,
+            8
+          ]
+        ],
+        "movements": 15,
+        "lots": 10,
+        "audit": 35,
+        "discrepancies": 0
+      },
+      "r": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "lot": {
+            "lot_id": 20,
+            "lot_no": "QA-TUBE",
+            "lot_total": 8
+          }
+        }
+      },
+      "evidence": [
+        "G13"
+      ]
+    },
+    {
+      "id": "G14",
+      "scenario": "tech1 · yetersiz stok",
+      "expected": "20 mL stokla 21 mL TAQ-001 çıkışı engellenir.",
+      "actual": "1 mL eksik uyarısı çıktı. Önizleme devre dışı kaldı.",
+      "ok": true,
+      "r": {
+        "status": 200,
+        "body": {
+          "item": {
+            "item_id": 1,
+            "catalog_no": "TAQ-001",
+            "name": "Taq DNA Polymerase",
+            "unit": "mL",
+            "min_stock": 5,
+            "is_active": true
+          },
+          "lines": [
+            {
+              "lot_id": 1,
+              "location_id": 2,
+              "quantity": 5,
+              "lot_no": "T-A1",
+              "expiry_date": "2026-12-25",
+              "expired": false,
+              "location": "Lab Room A / Freezer -20 #1",
+              "take": 5,
+              "remaining": 0
+            },
+            {
+              "lot_id": 2,
+              "location_id": 2,
+              "quantity": 15,
+              "lot_no": "T-A2",
+              "expiry_date": "2027-04-14",
+              "expired": false,
+              "location": "Lab Room A / Freezer -20 #1",
+              "take": 15,
+              "remaining": 0
+            }
+          ],
+          "available": 20,
+          "excluded": 0,
+          "shortage": 1
+        }
+      },
+      "evidence": [
+        "G14"
+      ]
+    },
+    {
+      "id": "G15",
+      "scenario": "API · iki lotu aşan çıkışta geri alma",
+      "expected": "İşlem reddedilir. T-A1 ve T-A2, hareket ve denetim kayıtları korunur.",
+      "actual": "HTTP 422 · T-A1 5 mL, T-A2 15 mL · hareket 15 → 15 · denetim 35 → 35",
+      "ok": true,
+      "before": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            6,
+            8
+          ]
+        ],
+        "movements": 15,
+        "lots": 10,
+        "audit": 35,
+        "discrepancies": 0
+      },
+      "after": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            6,
+            8
+          ]
+        ],
+        "movements": 15,
+        "lots": 10,
+        "audit": 35,
+        "discrepancies": 0
+      },
+      "r": {
+        "status": 422,
+        "body": {
+          "code": "P0001",
+          "message": "Insufficient unexpired stock: short by 1.00"
+        }
+      },
+      "evidence": [],
+      "request": {
+        "method": "POST",
+        "path": "/api/issue",
+        "body": {
+          "itemId": 1,
+          "qty": 21
+        }
+      }
+    },
+    {
+      "id": "G16",
+      "scenario": "tech1 · FEFO ile 7 mL çıkış",
+      "expected": "Önce T-A1’den 5, sonra T-A2’den 2 mL alınır.",
+      "actual": "T-A1 / 5 mL → T-A2 / 2 mL · kalan 13 mL",
+      "ok": true,
+      "before": {
+        "balances": [
+          [
+            1,
+            2,
+            5
+          ],
+          [
+            2,
+            2,
+            15
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            6,
+            8
+          ]
+        ],
+        "movements": 15,
+        "lots": 10,
+        "audit": 35,
+        "discrepancies": 0
+      },
+      "after": {
+        "balances": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            13
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            6,
+            8
+          ]
+        ],
+        "movements": 17,
+        "lots": 10,
+        "audit": 39,
+        "discrepancies": 0
+      },
+      "r": {
+        "status": 200,
+        "body": {
+          "txns": [
+            {
+              "txn_id": 46,
+              "quantity": 5,
+              "location_id": 2,
+              "txn_time": "2026-12-15T08:13:02.669Z",
+              "lot_no": "T-A1",
+              "location": "Lab Room A / Freezer -20 #1"
+            },
+            {
+              "txn_id": 47,
+              "quantity": 2,
+              "location_id": 2,
+              "txn_time": "2026-12-15T08:13:02.669Z",
+              "lot_no": "T-A2",
+              "location": "Lab Room A / Freezer -20 #1"
+            }
+          ],
+          "remaining": 13,
+          "minStock": 5,
+          "unit": "mL",
+          "lowAlert": false
+        }
+      },
+      "evidence": [
+        "G16"
+      ]
+    },
+    {
+      "id": "G17",
+      "scenario": "tech1 · SKT önizlemesi",
+      "expected": "TU-1 hariç tutulur. Yalnız QA-TUBE uygundur.",
+      "actual": "30 paket hariç, 8 paket uygun.",
+      "ok": true,
+      "r": {
+        "status": 200,
+        "body": {
+          "item": {
+            "item_id": 6,
+            "catalog_no": "TUBE-15",
+            "name": "Microcentrifuge tubes 1.5 mL (bag)",
+            "unit": "bag",
+            "min_stock": 10,
+            "is_active": true
+          },
+          "lines": [
+            {
+              "lot_id": 20,
+              "location_id": 6,
+              "quantity": 8,
+              "lot_no": "QA-TUBE",
+              "expiry_date": "2028-01-10",
+              "expired": false,
+              "location": "Lab Room A / Cabinet C1",
+              "take": 2,
+              "remaining": 6
+            },
+            {
+              "lot_id": 7,
+              "location_id": 6,
+              "quantity": 30,
+              "lot_no": "TU-1",
+              "expiry_date": "2026-12-10",
+              "expired": true,
+              "location": "Lab Room A / Cabinet C1",
+              "take": 0,
+              "remaining": 30
+            }
+          ],
+          "available": 8,
+          "excluded": 30,
+          "shortage": 0
+        }
+      },
+      "evidence": [
+        "G17"
+      ]
+    },
+    {
+      "id": "G18",
+      "scenario": "tech1 · SKT kontrolüyle fiilî çıkış",
+      "expected": "2 paket sadece QA-TUBE lotundan düşer.",
+      "actual": "TU-1 30 paket, QA-TUBE 6 paket kaldı.",
+      "ok": true,
+      "before": {
+        "balances": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            13
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            6,
+            8
+          ]
+        ],
+        "movements": 17,
+        "lots": 10,
+        "audit": 39,
+        "discrepancies": 0
+      },
+      "after": {
+        "balances": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            13
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            6,
+            6
+          ]
+        ],
+        "movements": 18,
+        "lots": 10,
+        "audit": 41,
+        "discrepancies": 0
+      },
+      "r": {
+        "status": 200,
+        "body": {
+          "txns": [
+            {
+              "txn_id": 48,
+              "quantity": 2,
+              "location_id": 6,
+              "txn_time": "2026-12-15T08:13:03.657Z",
+              "lot_no": "QA-TUBE",
+              "location": "Lab Room A / Cabinet C1"
+            }
+          ],
+          "remaining": 6,
+          "minStock": 10,
+          "unit": "bag",
+          "lowAlert": true
+        }
+      },
+      "evidence": [
+        "G18"
+      ]
+    },
+    {
+      "id": "G19",
+      "scenario": "manager · QA-TUBE transferi",
+      "expected": "C1’den Lab Room A’ya 2 paket taşınır. Toplam 6 kalır.",
+      "actual": "HTTP 200 · C1 4 paket, Lab Room A 2 paket.",
+      "ok": true,
+      "before": {
+        "balances": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            13
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            6,
+            6
+          ]
+        ],
+        "movements": 18,
+        "lots": 10,
+        "audit": 41,
+        "discrepancies": 0
+      },
+      "after": {
+        "balances": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            13
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            1,
+            2
+          ],
+          [
+            20,
+            6,
+            4
+          ]
+        ],
+        "movements": 19,
+        "lots": 10,
+        "audit": 44,
+        "discrepancies": 0
+      },
+      "r": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      },
+      "evidence": [
+        "G19"
+      ]
+    },
+    {
+      "id": "G20",
+      "scenario": "admin · süresi geçmiş TU-1 imhası",
+      "expected": "30 paketin tamamı imha edilir.",
+      "actual": "HTTP 200 · TU-1 30 → 0 paket.",
+      "ok": true,
+      "before": {
+        "balances": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            13
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            30
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            1,
+            2
+          ],
+          [
+            20,
+            6,
+            4
+          ]
+        ],
+        "movements": 19,
+        "lots": 10,
+        "audit": 44,
+        "discrepancies": 0
+      },
+      "after": {
+        "balances": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            13
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            0
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            1,
+            2
+          ],
+          [
+            20,
+            6,
+            4
+          ]
+        ],
+        "movements": 20,
+        "lots": 10,
+        "audit": 46,
+        "discrepancies": 0
+      },
+      "r": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      },
+      "evidence": [
+        "imha",
+        "G20"
+      ]
+    },
+    {
+      "id": "G21",
+      "scenario": "admin · denetim kaydı",
+      "expected": "Her harekette kullanıcı, tür ve miktar eşleşir.",
+      "actual": "tech1 için bir kabul ve üç çıkış, manager için bir transfer, admin için bir imha doğrulandı. Altı kayıt da eşleşti.",
+      "ok": true,
+      "events": [
+        [
+          "Admin User",
+          "INSERT",
+          "DISPOSAL",
+          30,
+          true
+        ],
+        [
+          "Manager User",
+          "INSERT",
+          "TRANSFER",
+          2,
+          true
+        ],
+        [
+          "Technician One",
+          "INSERT",
+          "ISSUE",
+          2,
+          true
+        ],
+        [
+          "Technician One",
+          "INSERT",
+          "ISSUE",
+          2,
+          true
+        ],
+        [
+          "Technician One",
+          "INSERT",
+          "ISSUE",
+          5,
+          true
+        ],
+        [
+          "Technician One",
+          "INSERT",
+          "RECEIPT",
+          8,
+          true
+        ]
+      ],
+      "final": {
+        "balances": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            2,
+            2,
+            13
+          ],
+          [
+            3,
+            2,
+            1.5
+          ],
+          [
+            4,
+            2,
+            8
+          ],
+          [
+            5,
+            3,
+            3
+          ],
+          [
+            6,
+            6,
+            40
+          ],
+          [
+            7,
+            6,
+            0
+          ],
+          [
+            8,
+            6,
+            12
+          ],
+          [
+            9,
+            6,
+            5
+          ],
+          [
+            20,
+            1,
+            2
+          ],
+          [
+            20,
+            6,
+            4
+          ]
+        ],
+        "movements": 20,
+        "lots": 10,
+        "audit": 46,
+        "discrepancies": 0
+      },
+      "records": [
+        {
+          "log_id": 225,
+          "user_id": 1,
+          "table_name": "stock_transaction",
+          "record_id": "50",
+          "action": "INSERT",
+          "old_value": null,
+          "new_value": {
+            "lot_id": 7,
+            "reason": "Expired",
+            "txn_id": 50,
+            "user_id": 1,
+            "quantity": 30,
+            "txn_time": "2026-12-15T11:13:04.674072+03:00",
+            "txn_type": "DISPOSAL",
+            "location_id": 6,
+            "to_location_id": null
+          },
+          "log_time": "2026-12-15T08:13:04.674Z",
+          "user": "Admin User"
+        },
+        {
+          "log_id": 223,
+          "user_id": 2,
+          "table_name": "stock_transaction",
+          "record_id": "49",
+          "action": "INSERT",
+          "old_value": null,
+          "new_value": {
+            "lot_id": 20,
+            "reason": null,
+            "txn_id": 49,
+            "user_id": 2,
+            "quantity": 2,
+            "txn_time": "2026-12-15T11:13:04.09817+03:00",
+            "txn_type": "TRANSFER",
+            "location_id": 6,
+            "to_location_id": 1
+          },
+          "log_time": "2026-12-15T08:13:04.098Z",
+          "user": "Manager User"
+        },
+        {
+          "log_id": 220,
+          "user_id": 3,
+          "table_name": "stock_transaction",
+          "record_id": "48",
+          "action": "INSERT",
+          "old_value": null,
+          "new_value": {
+            "lot_id": 20,
+            "reason": null,
+            "txn_id": 48,
+            "user_id": 3,
+            "quantity": 2,
+            "txn_time": "2026-12-15T11:13:03.65713+03:00",
+            "txn_type": "ISSUE",
+            "location_id": 6,
+            "to_location_id": null
+          },
+          "log_time": "2026-12-15T08:13:03.657Z",
+          "user": "Technician One"
+        },
+        {
+          "log_id": 217,
+          "user_id": 3,
+          "table_name": "stock_transaction",
+          "record_id": "47",
+          "action": "INSERT",
+          "old_value": null,
+          "new_value": {
+            "lot_id": 2,
+            "reason": null,
+            "txn_id": 47,
+            "user_id": 3,
+            "quantity": 2,
+            "txn_time": "2026-12-15T11:13:02.669324+03:00",
+            "txn_type": "ISSUE",
+            "location_id": 2,
+            "to_location_id": null
+          },
+          "log_time": "2026-12-15T08:13:02.669Z",
+          "user": "Technician One"
+        },
+        {
+          "log_id": 215,
+          "user_id": 3,
+          "table_name": "stock_transaction",
+          "record_id": "46",
+          "action": "INSERT",
+          "old_value": null,
+          "new_value": {
+            "lot_id": 1,
+            "reason": null,
+            "txn_id": 46,
+            "user_id": 3,
+            "quantity": 5,
+            "txn_time": "2026-12-15T11:13:02.669324+03:00",
+            "txn_type": "ISSUE",
+            "location_id": 2,
+            "to_location_id": null
+          },
+          "log_time": "2026-12-15T08:13:02.669Z",
+          "user": "Technician One"
+        },
+        {
+          "log_id": 209,
+          "user_id": 3,
+          "table_name": "stock_transaction",
+          "record_id": "43",
+          "action": "INSERT",
+          "old_value": null,
+          "new_value": {
+            "lot_id": 20,
+            "reason": "goods receipt",
+            "txn_id": 43,
+            "user_id": 3,
+            "quantity": 8,
+            "txn_time": "2026-12-15T11:13:01.063234+03:00",
+            "txn_type": "RECEIPT",
+            "location_id": 6,
+            "to_location_id": null
+          },
+          "log_time": "2026-12-15T08:13:01.063Z",
+          "user": "Technician One"
+        }
+      ],
+      "evidence": [
+        "G21",
+        "transfer"
+      ]
+    },
+    {
+      "id": "G22",
+      "scenario": "viewer1 · beş hatalı giriş",
+      "expected": "İlk dört giriş reddedilir, beşincide hesap kilitlenir.",
+      "actual": "401 → 401 → 401 → 401 → 423 · ACCOUNT_LOCKED",
+      "ok": true,
+      "responses": [
+        {
+          "status": 401,
+          "body": {
+            "code": "BAD_CREDENTIALS",
+            "message": "Wrong username or password (4 attempts left)"
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "code": "BAD_CREDENTIALS",
+            "message": "Wrong username or password (3 attempts left)"
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "code": "BAD_CREDENTIALS",
+            "message": "Wrong username or password (2 attempts left)"
+          }
+        },
+        {
+          "status": 401,
+          "body": {
+            "code": "BAD_CREDENTIALS",
+            "message": "Wrong username or password (1 attempts left)"
+          }
+        },
+        {
+          "status": 423,
+          "body": {
+            "code": "ACCOUNT_LOCKED",
+            "message": "This account is now locked"
+          }
+        }
+      ],
+      "evidence": [
+        "G22"
+      ]
+    },
+    {
+      "id": "G23",
+      "scenario": "viewer1 · kilitliyken doğru parola",
+      "expected": "Kilit açılmadan oturum verilmez.",
+      "actual": "HTTP 423 / ACCOUNT_LOCKED",
+      "ok": true,
+      "r": {
+        "status": 423,
+        "body": {
+          "code": "ACCOUNT_LOCKED",
+          "message": "This account is locked"
+        }
+      },
+      "evidence": [
+        "G23"
+      ]
+    },
+    {
+      "id": "G24",
+      "scenario": "admin · kilidi açma",
+      "expected": "Sayaç sıfırlanır ve doğru parola kabul edilir.",
+      "actual": "Kilit açma 200, yeni giriş 200 · sayaç 0",
+      "ok": true,
+      "r": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      },
+      "evidence": [
+        "G24"
+      ]
+    },
+    {
+      "id": "G25",
+      "scenario": "viewer1 · açık oturumda pasifleştirme",
+      "expected": "Stok verisi artık okunamaz.",
+      "actual": "Hesap güncelleme 200 · stok isteği 403 / 42501",
+      "ok": true,
+      "r": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      },
+      "denied": {
+        "status": 403,
+        "code": "42501"
+      },
+      "evidence": [
+        "pasif",
+        "G25"
+      ]
+    },
+    {
+      "id": "G26",
+      "scenario": "viewer1 · pasif hesapla giriş",
+      "expected": "Doğru parola ile giriş reddedilir.",
+      "actual": "HTTP 403 / ACCOUNT_INACTIVE",
+      "ok": true,
+      "r": {
+        "status": 403,
+        "body": {
+          "code": "ACCOUNT_INACTIVE",
+          "message": "This account is inactive"
+        }
+      },
+      "evidence": [
+        "G26"
+      ]
+    },
+    {
+      "id": "G27",
+      "scenario": "tech1 · 29 dakika istek yok",
+      "expected": "Stok ekranı açılır.",
+      "actual": "GET /api/stock HTTP 200 döndü.",
+      "ok": true,
+      "evidence": [
+        "G27"
+      ]
+    },
+    {
+      "id": "G28",
+      "scenario": "tech1 · 31 dakika istek yok",
+      "expected": "İlk istekte oturum kapanır.",
+      "actual": "HTTP 401 (SESSION_EXPIRED). Giriş ekranı açıldı.",
+      "ok": true,
+      "late": {
+        "status": 401,
+        "body": {
+          "code": "SESSION_EXPIRED",
+          "message": "Session expired"
+        }
+      },
+      "evidence": [
+        "G28"
+      ]
+    },
+    {
+      "id": "G29",
+      "scenario": "manager · açık sekmede 31 dakika",
+      "expected": "Kullanıcı 30 dakika işlem yapmazsa oturum kapanır.",
+      "actual": "31 otomatik uyarı sorgusundan sonra /api/me HTTP 200 döndü. Oturum açık kaldı.",
+      "ok": false,
+      "polls": [
+        [
+          1,
+          200
+        ],
+        [
+          2,
+          200
+        ],
+        [
+          3,
+          200
+        ],
+        [
+          4,
+          200
+        ],
+        [
+          5,
+          200
+        ],
+        [
+          6,
+          200
+        ],
+        [
+          7,
+          200
+        ],
+        [
+          8,
+          200
+        ],
+        [
+          9,
+          200
+        ],
+        [
+          10,
+          200
+        ],
+        [
+          11,
+          200
+        ],
+        [
+          12,
+          200
+        ],
+        [
+          13,
+          200
+        ],
+        [
+          14,
+          200
+        ],
+        [
+          15,
+          200
+        ],
+        [
+          16,
+          200
+        ],
+        [
+          17,
+          200
+        ],
+        [
+          18,
+          200
+        ],
+        [
+          19,
+          200
+        ],
+        [
+          20,
+          200
+        ],
+        [
+          21,
+          200
+        ],
+        [
+          22,
+          200
+        ],
+        [
+          23,
+          200
+        ],
+        [
+          24,
+          200
+        ],
+        [
+          25,
+          200
+        ],
+        [
+          26,
+          200
+        ],
+        [
+          27,
+          200
+        ],
+        [
+          28,
+          200
+        ],
+        [
+          29,
+          200
+        ],
+        [
+          30,
+          200
+        ],
+        [
+          31,
+          200
+        ]
+      ],
+      "me": 200,
+      "evidence": [
+        "G29"
+      ]
+    }
+  ]
+}
